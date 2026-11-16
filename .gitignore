@@ -1,0 +1,55 @@
+# Local build outputs
+build/
+build-*/
+cmake-build-*/
+release/
+CMakeFiles/
+CMakeCache.txt
+Testing/
+
+# Compiler outputs
+*.o
+*.a
+*.so
+*.so.*
+*.dll
+*.dylib
+*.exe
+*.obj
+*.pdb
+*.gcda
+*.gcno
+*.profraw
+*.profdata
+
+# IDE and OS temporary files
+*.layout
+*.depend
+*.cbTemp
+*.user
+*.swp
+*~
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+__pycache__/
+*.pyc
+
+# Game/BIOS media must not be committed
+*.sms
+*.gg
+*.smd
+*.gen
+*.bin
+*.rom
+*.cue
+*.iso
+*.chd
+*.sfc
+*.nes
+
+# Local user configuration/save data
+*.sav
+*.srm
+*.state

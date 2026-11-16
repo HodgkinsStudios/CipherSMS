@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes" ?>
+<CodeBlocks_workspace_file>
+  <Workspace title="CipherSMS">
+    <Project filename="CipherSMS_Core.cbp" active="1" />
+    <Project filename="CipherSMS_Frontend.cbp">
+      <Depends filename="CipherSMS_Core.cbp" />
+    </Project>
+  </Workspace>
+</CodeBlocks_workspace_file>

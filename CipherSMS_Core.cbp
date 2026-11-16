@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes" ?>
+<CodeBlocks_project_file>
+  <FileVersion major="1" minor="6" />
+  <Project>
+    <Option title="CipherSMS_Core" />
+    <Option compiler="gcc" />
+    <Option makefile_is_custom="1" />
+    <Build>
+      <Target title="Debug">
+        <Option output="build/libCipherSMS.so" prefix_auto="0" extension_auto="0" />
+        <Option type="3" />
+        <Option compiler="gcc" />
+        <MakeCommands><Build command="make core" /><CompileFile command="make core" /><Clean command="make clean" /></MakeCommands>
+      </Target>
+      <Target title="Release">
+        <Option output="build/libCipherSMS.so" prefix_auto="0" extension_auto="0" />
+        <Option type="3" />
+        <Option compiler="gcc" />
+        <MakeCommands><Build command="make core" /><CompileFile command="make core" /><Clean command="make clean" /></MakeCommands>
+      </Target>
+    </Build>
+    <Unit filename="include/ciphersms/Core.hpp" />
+    <Unit filename="include/ciphersms/ciphersms.h" />
+    <Unit filename="src/core/Core.cpp" />
+		<Unit filename="src/core/Video.cpp" />
+		<Unit filename="src/core/Audio.cpp" />
+    <Unit filename="src/core/Cpu.cpp" />
+    <Unit filename="src/core/Api.cpp" />
+    <Unit filename="src/core/State.cpp" />
+    <Unit filename="src/core/RomZip.cpp" />
+    <Unit filename="src/core/RomZip.hpp" />
+    <Unit filename="Makefile"><Option compile="0" link="0" /></Unit>
+    <Extensions><code_completion /></Extensions>
+  </Project>
+</CodeBlocks_project_file>

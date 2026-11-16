@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes" ?>
+<CodeBlocks_project_file>
+  <FileVersion major="1" minor="6" />
+  <Project>
+    <Option title="CipherSMS_Frontend" />
+    <Option compiler="gcc" />
+    <Option makefile_is_custom="1" />
+    <Build>
+      <Target title="Debug">
+        <Option output="build/CipherSMS" prefix_auto="0" extension_auto="0" />
+        <Option type="1" />
+        <Option compiler="gcc" />
+        <MakeCommands><Build command="make frontend" /><CompileFile command="make frontend" /><Clean command="make clean" /></MakeCommands>
+      </Target>
+      <Target title="Release">
+        <Option output="build/CipherSMS" prefix_auto="0" extension_auto="0" />
+        <Option type="1" />
+        <Option compiler="gcc" />
+        <MakeCommands><Build command="make frontend" /><CompileFile command="make frontend" /><Clean command="make clean" /></MakeCommands>
+      </Target>
+    </Build>
+    <Unit filename="src/frontend/main.cpp" />
+    <Unit filename="include/ciphersms/ciphersms.h" />
+    <Unit filename="Makefile"><Option compile="0" link="0" /></Unit>
+    <Extensions><code_completion /></Extensions>
+  </Project>
+</CodeBlocks_project_file>
