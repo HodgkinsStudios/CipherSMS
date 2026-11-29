@@ -24,6 +24,9 @@
     <Unit filename="src/core/Core.cpp" />
 		<Unit filename="src/core/Video.cpp" />
 		<Unit filename="src/core/Audio.cpp" />
+    <Unit filename="src/core/Fm.cpp" />
+    <Unit filename="src/core/FmNative.c" />
+    <Unit filename="include/ciphersms/Fm.hpp" />
     <Unit filename="src/core/Cpu.cpp" />
     <Unit filename="src/core/Api.cpp" />
     <Unit filename="src/core/State.cpp" />

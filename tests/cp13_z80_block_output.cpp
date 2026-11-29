@@ -34,8 +34,20 @@ int main(){
         const Byte b=Byte(initialB-1);
         const Word next=Word(0xc155+(decrement?-1:1));
         const unsigned sum=unsigned(data)+Byte(next);
-        const Byte expectedFlags=Byte((b&0xa8)|(b==0?0x40:0)|
+        Byte expectedFlags=Byte((b&0xa8)|(b==0?0x40:0)|
             (data&0x80?2:0)|(sum>255?0x11:0)|parity(Byte((sum&7)^b)));
+        // The additional five repeat T-states update the flags visible to an ISR.
+        // NMOS measurements: PC.13/11, adjusted H and P/V.
+        if(repeat&&b){
+            expectedFlags &= ~0x28; // instruction starts at C000h
+            int parityInput=b;
+            if(sum>255){
+                bool sign=data&0x80;
+                expectedFlags=Byte((expectedFlags&~0x10)|((sign?(b%16==0):(b%16==15))?0x10:0));
+                parityInput+=sign?-1:1;
+            }
+            if(!parity(Byte(parityInput&7)))expectedFlags ^= 4;
+        }
         const int expectedCycles=(repeat&&b)?21:16;
         check(m.stepCpu()==expectedCycles,"block output T-states wrong");
         check(c.b==b && Word(c.h*256+c.l)==next,"block OUT register changes wrong");

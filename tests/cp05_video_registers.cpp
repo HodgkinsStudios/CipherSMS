@@ -7,13 +7,13 @@ int main(){
     Vdp v;v.reset();
     reg(v,0,0x14);reg(v,1,0x60);reg(v,10,0x02);
     // IRQ downcount uses one scanline past the visible active area.
-    v.clock(228*192,262);assert(v.scanline==192);
+    v.clock(228*191,262);assert(v.scanline==191);
     v.readStatus();v.lineIrqPending=false;
     v.lineCounter=0;
     v.clock(228,262);
-    assert(v.scanline==193&&v.lineIrqPending);
+    assert(v.scanline==192&&v.lineIrqPending);
     v.readStatus();v.clock(228,262);
-    assert(v.scanline==194&&v.lineCounter==2);
+    assert(v.scanline==193&&v.lineCounter==2);
     // Setting unused registers should not mutate the VDP state.
     v.reset();reg(v,11,0xff);reg(v,15,0xfa);
     assert(v.regs[11]==0&&v.regs[15]==0);

@@ -1,4 +1,0 @@
-ROM,source,frames,load_result,raw_vs_zip_state_sha256_match,notes
-SMSmemtest v0.40,sms+zip,120,pass,yes,byte-identical 479738-byte v1 states
-Alex Kidd in Miracle World,sms+zip,120,pass,yes,compressed per-game ZIP from user-supplied collection
-Sonic the Hedgehog,sms+zip,120,pass,yes,compressed per-game ZIP from user-supplied collection

@@ -1,25 +1,18 @@
 # Changelog
 
-All notable developer-visible changes to CipherSMS are collected here. This is an experimental emulator; version tags do not promise complete hardware accuracy.
+## v0.2.0 — prepared source release
 
-## [0.1.0] — source release candidate (2026-11-15)
+- Verified boot and recognizable title/menu/gameplay entry for all 261 games and one separately tested Hang-On firmware entry; exact visual replay retained after optimization.
+- Expanded Z80 instruction/bus timing, undocumented state, interrupt behavior and independent conformance coverage.
+- Added SMS1/SMS2 VDP profiles, improved counter/interrupt/sprite timing and optional experimental VRAM/CRAM arbitration; 54/55 independent diagnostics per regional/profile combination.
+- Added optional YM2413 FM, integrated PSG sampling, regional I/O and specialty controller support.
+- Expanded cartridge mapper, card/expansion media, BIOS banking and SRAM coverage. Save-state format v15, backward reader, public C ABI v1 (59 functions).
+- Added dependency-light X11/headless frontend, optional SDL runtime audio, faster graphics and presentation, rational PAL/NTSC pacing and performance diagnostics.
+- Expanded Release regression coverage from 39 to 69 suites; consolidated documentation and removed historical development outputs from release source.
+- Original GTK3/SDL2 interface retained. Remaining accuracy and verification limits are listed in [compatibility and validation](docs/COMPATIBILITY.md).
 
-### Present in v0.1
-- Standalone `libCipherSMS.so` C++17 core with a public C ABI and separate GTK3/SDL2 desktop frontend.
-- Z80, SMS cartridge/mappers, Mode 4 and selected legacy video paths, sprite handling, PSG output, SRAM and portable v1 save states in the core API.
-- Single-ROM ZIP loading (stored or Deflate), with ROM candidate selection and CRC/size checks.
-- Separate full-test and emulator-only build scripts, CMake/Makefile and Code::Blocks support.
-- 39 internal CTest suites; recorded CP17 Release and ASan/UBSan runs passed all suites.
+## v0.1.0
 
-### Release preparation
-- Removed old local checkpoint artifacts, streamlined technical documentation and retained representative diagnostic captures.
-- Added GitHub-facing README, approved logo/icon assets, user and build guides, status and compatibility caveats, CI workflow and contribution documentation.
-- Updated frontend window title to identify v0.1 rather than an earlier checkpoint.
-
-### Known limitations
-- GUI build and interactive operation have not been verified in the preparation environment.
-- Timing-sensitive VDP/CPU/PSG behavior, legacy video modes and broad game compatibility remain under development.
-- The frontend does not yet expose the core's portable save-state API as a menu function.
-- A project license must be selected by the owner before public publishing.
-
-For measured results, see [validation ledger](docs/VALIDATION_RESULTS.md); for hardware coverage, see [accuracy audit](docs/SYSTEM_COMPLETENESS_ACCURACY_AUDIT.md).
+- Initial standalone C++17 SMS core, C API and GTK3/SDL2 frontend.
+- Z80, VDP Mode 4, PSG, cartridge mappers, SRAM, BIOS, single-ROM ZIP loading and core save states.
+- CMake, Makefile, Code::Blocks and 39 regression suites.

@@ -8,8 +8,8 @@ void reg(Vdp& v,int r,Byte data){v.writeControl(data);v.writeControl(Byte(0x80|r
 void check(bool b,const char* msg){if(!b)throw std::runtime_error(msg);}
 }
 int main(){
-    // Vblank flag and IRQ transition should occur at the start of line
-    // 193/225/241 (not at line 192/224/240). Test CPU cycle slicing.
+    // Vblank flag transitions at the start of line 193/225/241;
+    // VINT output precedes the flag at T226 on the preceding line.
     std::uint64_t cases=0;
     for(int lines: {262,313})for(int height: {192,224,240}){
         Vdp v;v.reset();reg(v,0,Byte(0x06));
@@ -17,8 +17,12 @@ int main(){
         check(v.activeHeight()==height,"extended video height incorrect");
         v.clock(height*228,lines);
         check(v.scanline==height && !(v.status&0x80),"Vblank raised too early");
-        check(!v.irqAsserted(),"Frame IRQ asserted before first blank line finishes");
-        v.clock(227,lines);
+        check(!v.irqAsserted(),"Frame IRQ asserted at start of first blank line");
+        v.clock(225,lines);
+        check(!v.irqAsserted(),"Frame IRQ asserted before T226");
+        v.clock(1,lines);
+        check(v.irqAsserted() && !(v.status&0x80),"VINT output must precede flag");
+        v.clock(1,lines);
         check(!(v.status&0x80),"Vblank raised midline prematurely");
         v.clock(1,lines);
         check(v.scanline==height+1 && (v.status&0x80),"Vblank flag at wrong scanline");
@@ -44,7 +48,7 @@ int main(){
     v.readStatus();check(!v.lineIrqPending && !v.irqAsserted(),"H-IRQ acknowledge");
     // H-counter F4..FF,00..93,E9..F3 discontinuities, stable across lines.
     Vdp h;h.reset();
-    const int tests[][2]={{0,0xf4},{16,0x00},{214,0xe9},{227,0xf3}};
+    const int tests[][2]={{0,0xf4},{16,0x00},{213,0xe9},{227,0xf3}};
     for(auto& test:tests){h.scanlineCycles=test[0];
         check(h.horizontalCounter()==test[1],"H counter discontinuity mismatch");}
     std::cout<<"CP11 VBlank/H-IRQ/scanline boundary PASS: "<<cases

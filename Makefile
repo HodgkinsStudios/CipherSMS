@@ -1,21 +1,23 @@
 CXX ?= g++
 CXXFLAGS ?= -std=c++17 -O2 -Wall -Wextra -Wpedantic
 CPPFLAGS += -Iinclude
-CORE_SRC := src/core/Core.cpp src/core/Cpu.cpp src/core/Video.cpp src/core/Audio.cpp src/core/Api.cpp src/core/State.cpp src/core/RomZip.cpp
+CORE_SRC := src/core/Core.cpp src/core/Cpu.cpp src/core/Video.cpp src/core/Audio.cpp src/core/Fm.cpp src/core/Api.cpp src/core/State.cpp src/core/RomZip.cpp
 LIB := build/libCipherSMS.so
 UI_SRC := src/frontend/main.cpp
 OUT := build
 UI_CFLAGS := $(shell pkg-config --cflags gtk+-3.0 sdl2 2>/dev/null)
 UI_LIBS := $(shell pkg-config --libs gtk+-3.0 sdl2 2>/dev/null)
-LDLIBS += -lz
-CORE_OBJS := $(patsubst src/core/%.cpp,$(OUT)/%.o,$(CORE_SRC))
+LDLIBS += -lz -lm
+CORE_OBJS := $(patsubst src/core/%.cpp,$(OUT)/%.o,$(CORE_SRC)) $(OUT)/FmNative.o
 .PHONY: all core frontend test clean check-deps compat
 all: core frontend
 compat: $(OUT)/ciphersms_compat_scan
 $(OUT):
 	mkdir -p $(OUT)
-$(OUT)/%.o: src/core/%.cpp include/ciphersms/Core.hpp include/ciphersms/ciphersms.h src/core/RomZip.hpp | $(OUT)
+$(OUT)/%.o: src/core/%.cpp include/ciphersms/Core.hpp include/ciphersms/Fm.hpp include/ciphersms/ciphersms.h src/core/RomZip.hpp | $(OUT)
 	$(CXX) $(CXXFLAGS) $(CPPFLAGS) -fPIC -fvisibility=hidden -DCIPHERSMS_BUILD -c $< -o $@
+$(OUT)/FmNative.o: src/core/FmNative.c third_party/emu2413/emu2413.c third_party/emu2413/emu2413.h | $(OUT)
+	$(CC) -std=c99 -O2 -fPIC -fvisibility=hidden -c $< -o $@
 $(LIB): $(CORE_OBJS)
 	$(CXX) -shared -Wl,-soname,libCipherSMS.so -o $@ $(CORE_OBJS) $(LDLIBS)
 core: $(LIB)

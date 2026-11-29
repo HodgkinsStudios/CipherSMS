@@ -38,8 +38,9 @@ int main(){
         const Word expected=Word(((isOutput?Byte(b-1):Byte(b))*256)|0xe0);
         check(events[0].address==expected,"incorrect full 16-bit bus address");
         check(events[0].write==isOutput,"incorrect bus direction");
-        check(events[0].tstate==12 && events[0].vdpCycle==12,
-              "I/O event not scheduled after 12 Z80 T-states");
+        const int phase=isOutput?16:13;
+        check(events[0].tstate==phase && events[0].vdpCycle==phase,
+              "block I/O event at incorrect machine-cycle boundary");
         check(c.b==Byte(b-1),"block I/O B counter mismatch");
         check(c.pc==(repeat&&b!=1?0xc000:0xc002),"block I/O repeat PC mismatch");
         if(!isOutput)check(m.readMemory(0xc120)==0xff,"input byte write to RAM mismatch");
@@ -56,8 +57,9 @@ int main(){
         const bool out=op==0xB3;
         check(ev[0].address==Word((out?1:2)*256+0xe0) &&
               ev[1].address==Word((out?0:1)*256+0xe0),"repeat I/O high-address bytes");
-        check(ev[0].tstate==12 && ev[1].tstate==33,"repeat I/O absolute bus T-states");
-        check(ev[0].vdpCycle==12 && ev[1].vdpCycle==33,"repeat I/O video time");
+        const int phase=out?16:13;
+        check(ev[0].tstate==phase && ev[1].tstate==phase+21,"repeat I/O absolute bus T-states");
+        check(ev[0].vdpCycle==phase && ev[1].vdpCycle==phase+21,"repeat I/O video time");
         check(c.b==0 && c.pc==0xc002,"repeat I/O final register state");
         ++cases;
     }

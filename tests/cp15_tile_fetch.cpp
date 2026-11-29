@@ -8,7 +8,7 @@ using namespace ciphersms;
 static void ck(bool b,const char* msg){if(!b)throw std::runtime_error(msg);}
 static std::uint32_t color(Byte v){return 0xff000000u|std::uint32_t((v&3)*85)<<16|
     std::uint32_t(((v>>2)&3)*85)<<8|std::uint32_t(((v>>4)&3)*85);}
-static int cycle(int x){return 32+(x*2)/3;}
+static int cycle(int x){return 24+(x*2)/3;}
 static void init(Vdp& v){
     v.reset();v.regs[0]=4;v.regs[1]=0x40;v.regs[2]=0xe;v.regs[5]=0x7e;
     v.vram[0x3f00]=0xd0;v.cram[1]=3;v.cram[2]=12;v.cram[16]=0;

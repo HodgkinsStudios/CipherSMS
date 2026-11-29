@@ -4,7 +4,7 @@
 #include <stdexcept>
 using namespace ciphersms;
 static void ck(bool b,const char* msg){if(!b)throw std::runtime_error(msg);}
-static int cycle(int x){return 32+(x*2)/3;}
+static int cycle(int x){return 24+(x*2)/3;}
 static void init(Vdp& v){
     v.reset();v.regs[0]=4;v.regs[1]=0x40;v.regs[2]=0xe;v.regs[5]=0x7e;
     v.cram[1]=3;v.cram[17]=12;v.cram[18]=48;

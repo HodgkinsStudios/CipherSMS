@@ -55,8 +55,8 @@ int main(){
     // VDP H counter has two jumps per 228-t-state scanline.
     Vdp v;v.reset();assert(v.horizontalCounter()==0xf4);
     v.clock(16,262);assert(v.horizontalCounter()==0x00);
-    v.clock(198,262);assert(v.horizontalCounter()==0xe9);
-    v.clock(14,262);assert(v.horizontalCounter()==0xf4&&v.scanline==1);
+    v.clock(197,262);assert(v.horizontalCounter()==0xe9);
+    v.clock(15,262);assert(v.horizontalCounter()==0xf4&&v.scanline==1);
     v.reset();v.regs[9]=16;v.clock(228*262,262);
     assert(v.latchedVScroll==16);
     v.regs[9]=31;v.clock(228*100,262);assert(v.latchedVScroll==16);

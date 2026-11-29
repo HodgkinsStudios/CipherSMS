@@ -18,7 +18,7 @@ static void sprite(Vdp& v,int n,int y,int x,int pattern){
     v.vram[0x3f81+2*n]=Byte(pattern);
     v.vram[32*pattern]=0x80; // only first pixel of each sprite is opaque
 }
-static int cycleForPixel(int x){return 32+2*x/3;}
+static int cycleForPixel(int x){return 24+2*x/3;}
 int main(){
     unsigned count=0;
     // Two separate pairs collide on the same line. A status acknowledgement

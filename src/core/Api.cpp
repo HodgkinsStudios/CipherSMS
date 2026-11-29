@@ -24,6 +24,13 @@ int ciphersms_load_bios(ciphersms_handle* h,const char* path,char* err,size_t n)
     try{std::string e;const bool ok=h->machine.loadBios(std::filesystem::u8path(path),e);copyError(err,n,e);return ok?1:0;}
     catch(const std::exception& ex){copyError(err,n,ex.what());return 0;}
 }
+int ciphersms_load_media(ciphersms_handle* h,int slot,const char* path,char* err,size_t n){
+    if(!h||!path||slot<0||slot>1){copyError(err,n,"Invalid handle, media slot or filename");return 0;}
+    try{std::string e;const bool ok=h->machine.loadMedia(static_cast<ciphersms::MediaSlot>(slot),std::filesystem::u8path(path),e);copyError(err,n,e);return ok?1:0;}
+    catch(const std::exception& ex){copyError(err,n,ex.what());return 0;}
+}
+int ciphersms_has_media(const ciphersms_handle* h,int slot){return h&&slot>=0&&slot<=1&&h->machine.hasMedia(static_cast<ciphersms::MediaSlot>(slot));}
+int ciphersms_eject_media(ciphersms_handle* h,int slot){if(!h||slot<0||slot>1)return 0;h->machine.ejectMedia(static_cast<ciphersms::MediaSlot>(slot));return 1;}
 void ciphersms_reset(ciphersms_handle* h){if(h)h->machine.reset();}
 int ciphersms_set_video_standard(ciphersms_handle* h,int value){
     if(!h || (value!=CIPHERSMS_NTSC && value!=CIPHERSMS_PAL))return 0;
@@ -37,6 +44,41 @@ int ciphersms_set_video_standard(ciphersms_handle* h,int value){
 int ciphersms_get_video_standard(const ciphersms_handle* h){
     return h?static_cast<int>(h->machine.videoStandard):-1;
 }
+int ciphersms_set_vdp_model(ciphersms_handle* h,int value){
+    if(!h || (value!=CIPHERSMS_VDP_SMS1 && value!=CIPHERSMS_VDP_SMS2))return 0;
+    const auto model=static_cast<ciphersms::VdpModel>(value);
+    if(h->machine.vdpModel()!=model)h->machine.setVdpModel(model);
+    return 1;
+}
+int ciphersms_get_vdp_model(const ciphersms_handle* h){
+    return h?static_cast<int>(h->machine.vdpModel()):-1;
+}
+int ciphersms_set_vdp_bus_mode(ciphersms_handle* h,int mode){if(!h||mode<0||mode>1)return 0;h->machine.setVdpBusMode(static_cast<ciphersms::VdpBusMode>(mode));return 1;}
+int ciphersms_get_vdp_bus_mode(const ciphersms_handle* h){return h?int(h->machine.vdpBusMode()):-1;}
+uint64_t ciphersms_get_vdp_bus_overruns(const ciphersms_handle* h){return h?h->machine.vdp().busOverruns:0;}
+int ciphersms_set_region(ciphersms_handle* h,int region){
+    if(!h || (region!=0 && region!=1))return 0;
+    h->machine.setRegion(static_cast<ciphersms::Region>(region));return 1;
+}
+int ciphersms_get_region(const ciphersms_handle* h){return h?static_cast<int>(h->machine.region()):-1;}
+int ciphersms_set_rapid_fire(ciphersms_handle* h,unsigned mask){return h&&h->machine.setRapidFireMask(mask);}
+int ciphersms_get_rapid_fire(const ciphersms_handle* h){return h?int(h->machine.rapidFireMask()):-1;}
+int ciphersms_get_rapid_fire_led(const ciphersms_handle* h){return h?int(h->machine.rapidFireLed()):-1;}
+int ciphersms_set_fm_mode(ciphersms_handle* h,int mode){if(!h||mode<0||mode>2)return 0;try{h->machine.setFmMode(static_cast<ciphersms::FmMode>(mode));return 1;}catch(...){return 0;}}
+int ciphersms_get_fm_mode(const ciphersms_handle* h){return h?static_cast<int>(h->machine.fmMode()):-1;}
+int ciphersms_set_controller_th(ciphersms_handle* h,unsigned port,int high){
+    return h && (high==0 || high==1) && h->machine.setControllerTh(port,high);
+}
+int ciphersms_set_light_phaser(ciphersms_handle* h,unsigned port,int enabled){
+    return h&&(enabled==0||enabled==1)&&h->machine.setLightPhaser(port,enabled);
+}
+int ciphersms_set_light_phaser_aim(ciphersms_handle* h,unsigned port,int x,int y,int trigger){
+    return h&&(trigger==0||trigger==1)&&h->machine.setLightPhaserAim(port,x,y,trigger);
+}
+int ciphersms_set_analog_device(ciphersms_handle* h,unsigned port,int device){return h&&device>=0&&device<=3&&h->machine.setAnalogDevice(port,static_cast<ciphersms::AnalogDevice>(device));}
+int ciphersms_set_paddle_position(ciphersms_handle* h,unsigned port,unsigned position){return h&&h->machine.setPaddlePosition(port,position);}
+int ciphersms_move_sports_pad(ciphersms_handle* h,unsigned port,int dx,int dy){return h&&h->machine.moveSportsPad(port,dx,dy);}
+int ciphersms_get_segascope_eye(const ciphersms_handle* h){return h?h->machine.segaScopeEye():-1;}
 size_t ciphersms_state_size(const ciphersms_handle* h){
     if(!h)return 0;
     try{return h->machine.saveState().size();}catch(...){return 0;}
@@ -53,8 +95,9 @@ int ciphersms_load_state(ciphersms_handle* h,const uint8_t* data,size_t size,cha
     }catch(const std::exception& ex){copyError(err,n,ex.what());return 0;}
 }
 int ciphersms_set_mapper(ciphersms_handle* h,int mapper){
-    if(!h || mapper<0 || mapper>4)return 0;
-    h->machine.setMapper(static_cast<ciphersms::Mapper>(mapper));return 1;
+    if(!h || mapper<-1 || mapper>7)return 0;
+    if(mapper==-1)h->machine.setMapperAutomatic();
+    else h->machine.setMapper(static_cast<ciphersms::Mapper>(mapper));return 1;
 }
 int ciphersms_get_mapper(const ciphersms_handle* h){return h?static_cast<int>(h->machine.mapper()):-1;}
 size_t ciphersms_sram_size(const ciphersms_handle* h){return h?h->machine.sramSize():0;}

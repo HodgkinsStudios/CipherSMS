@@ -118,7 +118,7 @@ public:
             else g_warning("Audio unavailable: %s",SDL_GetError());
         }
         window_=gtk_window_new(GTK_WINDOW_TOPLEVEL);
-        gtk_window_set_title(GTK_WINDOW(window_),"CipherSMS v0.1 — Sega Master System (experimental)");
+        gtk_window_set_title(GTK_WINDOW(window_),"CipherSMS v0.2 — Sega Master System");
         gtk_window_set_default_size(GTK_WINDOW(window_),880,680);
         gtk_window_set_position(GTK_WINDOW(window_),GTK_WIN_POS_CENTER);
         g_signal_connect(window_,"destroy",G_CALLBACK(gtk_main_quit),nullptr);
@@ -142,6 +142,13 @@ public:
         addMenu(fileMenu,"Reset",resetSelected);
         addMenu(fileMenu,"Exit",exitSelected);
         addMenu(configMenu,"Input",inputSelected);
+        GtkWidget* fmRoot=gtk_menu_item_new_with_label("FM audio hardware (resets system)");
+        GtkWidget* fmMenu=gtk_menu_new();
+        gtk_menu_item_set_submenu(GTK_MENU_ITEM(fmRoot),fmMenu);
+        gtk_menu_shell_append(GTK_MENU_SHELL(configMenu),fmRoot);
+        addMenu(fmMenu,"Off (PSG only)",fmOffSelected);
+        addMenu(fmMenu,"Japanese Master System YM2413",fmJapaneseSelected);
+        addMenu(fmMenu,"Mark III FM Sound Unit",fmMarkIIISelected);
 
         GtkWidget* screen=gtk_drawing_area_new();
         screen_=screen;
@@ -284,7 +291,7 @@ private:
             a.loadedRom_=file;
             a.loadCurrentSram();
             if(a.audioDevice_)SDL_ClearQueuedAudio(a.audioDevice_);
-            const std::string title="CipherSMS — "+file.filename().string()+" (experimental)";
+            const std::string title="CipherSMS v0.2 — "+file.filename().string();
             gtk_window_set_title(GTK_WINDOW(a.window_),title.c_str());
         }
     }
@@ -307,6 +314,15 @@ private:
             if (!ciphersms_load_bios(a.machine_.get(),target.string().c_str(),error,sizeof(error))) a.errorDialog(std::string("Could not load copied BIOS: ")+error);
         } catch (const std::exception& ex) { a.errorDialog(std::string("BIOS import failed: ")+ex.what()); }
     }
+    static void changeFmMode(gpointer data,int mode){
+        auto& a=*static_cast<App*>(data);a.saveCurrentSram();
+        if(!ciphersms_set_fm_mode(a.machine_.get(),mode)){a.errorDialog("Could not configure FM audio");return;}
+        if(a.audioDevice_)SDL_ClearQueuedAudio(a.audioDevice_);
+        if(a.screen_)gtk_widget_queue_draw(a.screen_);
+    }
+    static void fmOffSelected(GtkMenuItem*,gpointer data){changeFmMode(data,0);}
+    static void fmJapaneseSelected(GtkMenuItem*,gpointer data){changeFmMode(data,1);}
+    static void fmMarkIIISelected(GtkMenuItem*,gpointer data){changeFmMode(data,2);}
     static void resetSelected(GtkMenuItem*,gpointer data) {
         auto& a=*static_cast<App*>(data);
         ciphersms_reset(a.machine_.get());
@@ -444,10 +460,11 @@ private:
         }
         // Fixed-rate host presentation. Never spin unlimited catch-up on a slow laptop.
         const gint64 now=g_get_monotonic_time();
-        if(a.lastFrameUs_==0)a.lastFrameUs_=now-16683;
+        const gint64 frameUs=ciphersms_get_video_standard(a.machine_.get())==CIPHERSMS_PAL?20120:16688;
+        if(a.lastFrameUs_==0)a.lastFrameUs_=now-frameUs;
         int frames=0;
-        while(now-a.lastFrameUs_>=16683 && frames<2){
-            a.lastFrameUs_+=16683;
+        while(now-a.lastFrameUs_>=frameUs && frames<2){
+            a.lastFrameUs_+=frameUs;
             ++frames;
             if(ciphersms_get_paused(a.machine_.get()) || !ciphersms_supports_playback(a.machine_.get()))continue;
             if(ciphersms_run_frame(a.machine_.get()))gtk_widget_queue_draw(a.screen_);

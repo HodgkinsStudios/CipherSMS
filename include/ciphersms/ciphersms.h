@@ -36,6 +36,12 @@ CIPHERSMS_API ciphersms_handle* ciphersms_create(void);
 CIPHERSMS_API void ciphersms_destroy(ciphersms_handle*);
 CIPHERSMS_API int ciphersms_load_rom(ciphersms_handle*,const char* utf8_path,char* error,size_t error_len);
 CIPHERSMS_API int ciphersms_load_bios(ciphersms_handle*,const char* utf8_path,char* error,size_t error_len);
+/* Optional external linear media; attaching/ejecting resets the machine.
+   Card supports 8/16/32 KiB; expansion also supports 48 KiB. */
+enum ciphersms_media_slot { CIPHERSMS_MEDIA_CARD=0, CIPHERSMS_MEDIA_EXPANSION=1 };
+CIPHERSMS_API int ciphersms_load_media(ciphersms_handle*,int slot,const char* utf8_path,char* error,size_t error_len);
+CIPHERSMS_API int ciphersms_has_media(const ciphersms_handle*,int slot);
+CIPHERSMS_API int ciphersms_eject_media(ciphersms_handle*,int slot);
 CIPHERSMS_API void ciphersms_reset(ciphersms_handle*);
 /* Runtime video-standard choice; 0=NTSC (262 lines), 1=PAL (313 lines).
    Changing standard resets CPU, VDP and PSG to avoid mixing timing domains.
@@ -43,18 +49,58 @@ CIPHERSMS_API void ciphersms_reset(ciphersms_handle*);
 enum ciphersms_video_standard { CIPHERSMS_NTSC=0, CIPHERSMS_PAL=1 };
 CIPHERSMS_API int ciphersms_set_video_standard(ciphersms_handle*,int standard);
 CIPHERSMS_API int ciphersms_get_video_standard(const ciphersms_handle*);
-/* CP07 state format v1. ROM/BIOS bytes are not embedded; both must already
+/* VDP revision selection. SMS2 remains the default for old clients.
+   SMS1 models the original 315-5124 name table address gate and its
+   last-four-selected-sprites horizontal zoom limitation. Selection resets the machine. */
+enum ciphersms_vdp_model { CIPHERSMS_VDP_SMS1=0,CIPHERSMS_VDP_SMS2=1 };
+CIPHERSMS_API int ciphersms_set_vdp_model(ciphersms_handle*,int model);
+CIPHERSMS_API int ciphersms_get_vdp_model(const ciphersms_handle*);
+/* 0 = immediate compatibility default, 1 = experimental one-entry VRAM
+   access slot model. Changing mode resets the machine. Not hardware-certified. */
+CIPHERSMS_API int ciphersms_set_vdp_bus_mode(ciphersms_handle*,int mode);
+CIPHERSMS_API int ciphersms_get_vdp_bus_mode(const ciphersms_handle*);
+CIPHERSMS_API uint64_t ciphersms_get_vdp_bus_overruns(const ciphersms_handle*);
+/* Regional I/O wiring, independent of PAL/NTSC and VDP revision. */
+enum ciphersms_region { CIPHERSMS_REGION_EXPORT=0,CIPHERSMS_REGION_JAPAN=1 };
+CIPHERSMS_API int ciphersms_set_region(ciphersms_handle*,int region);
+CIPHERSMS_API int ciphersms_get_region(const ciphersms_handle*);
+/* Japanese SMS internal rapid-fire selector, bit 0/1=P1 buttons 1/2,
+   bit 2/3=P2 buttons 1/2. Reset clears it; zero also valid on Export.
+   Approximate composite-sync timing. Does not alter peripheral protocols. */
+CIPHERSMS_API int ciphersms_set_rapid_fire(ciphersms_handle*,unsigned mask);
+CIPHERSMS_API int ciphersms_get_rapid_fire(const ciphersms_handle*);
+CIPHERSMS_API int ciphersms_get_rapid_fire_led(const ciphersms_handle*);
+/* Optional YM2413 hardware. Changing the configuration resets the machine. */
+enum ciphersms_fm_mode { CIPHERSMS_FM_OFF=0,CIPHERSMS_FM_JAPANESE=1,CIPHERSMS_FM_MARKIII=2 };
+CIPHERSMS_API int ciphersms_set_fm_mode(ciphersms_handle*,int mode);
+CIPHERSMS_API int ciphersms_get_fm_mode(const ciphersms_handle*);
+/* Raw external TH signal for a peripheral on controller port 0 or 1.
+   This is a digital pin interface, not optical Light Phaser emulation. */
+CIPHERSMS_API int ciphersms_set_controller_th(ciphersms_handle*,unsigned port,int high);
+/* Light Phaser Mode 4 optical approximation, port 0/1. Aim coordinates
+   are native pixels, (-1,-1) offscreen. Independent TL trigger, TH sensor. */
+CIPHERSMS_API int ciphersms_set_light_phaser(ciphersms_handle*,unsigned port,int enabled);
+CIPHERSMS_API int ciphersms_set_light_phaser_aim(ciphersms_handle*,unsigned port,int x,int y,int trigger);
+/* SegaScope external adapter latch: -1 unknown, 0 right, 1 left shutter open.
+   Does not alter the normal framebuffer; frontend may use it for 3D output. */
+CIPHERSMS_API int ciphersms_get_segascope_eye(const ciphersms_handle*);
+/* Analog controller device on port 0/1; timing provisional. */
+enum ciphersms_analog_device { CIPHERSMS_ANALOG_NONE=0,CIPHERSMS_PADDLE=1,CIPHERSMS_SPORTS_RELATIVE=2,CIPHERSMS_SPORTS_ABSOLUTE=3 };
+CIPHERSMS_API int ciphersms_set_analog_device(ciphersms_handle*,unsigned port,int device);
+CIPHERSMS_API int ciphersms_set_paddle_position(ciphersms_handle*,unsigned port,unsigned position);
+CIPHERSMS_API int ciphersms_move_sports_pad(ciphersms_handle*,unsigned port,int dx,int dy);
+/* State format v13 (reads legacy v1-v12). ROM/BIOS/card/expansion bytes are not embedded; mounted media must already
    be loaded. Returns zero on allocation failure / insufficient capacity.
    ciphersms_state_size() is the number of bytes required at the time of query.
-   Reloading a state validates checksum, mapper, and ROM/BIOS fingerprint.
+   Reloading a state validates checksum, mapper, and mounted-media fingerprints.
    Invalid input does not change the machine. */
 CIPHERSMS_API size_t ciphersms_state_size(const ciphersms_handle*);
 CIPHERSMS_API size_t ciphersms_save_state(const ciphersms_handle*,uint8_t* output,size_t capacity);
 CIPHERSMS_API int ciphersms_load_state(ciphersms_handle*,const uint8_t* input,size_t size,char* error,size_t error_capacity);
-/* Mapper choice is explicit to avoid misidentifying unknown ROMs.
-   SEGA=0 (default), CODEMASTERS=1, KOREAN=2, MSX=3, NEMESIS=4.
-   Selecting a mapper resets the machine and preserves loaded ROM/BIOS. */
-enum ciphersms_mapper {CIPHERSMS_MAPPER_SEGA=0,CIPHERSMS_MAPPER_CODEMASTERS=1,CIPHERSMS_MAPPER_KOREAN=2,CIPHERSMS_MAPPER_MSX=3,CIPHERSMS_MAPPER_NEMESIS=4};
+/* AUTO=-1 (default policy): verify Codemasters header/checksum, else Sega.
+   Explicit overrides persist across ROM loads until AUTO is selected again.
+   get_mapper returns the active hardware, never AUTO. Selecting resets the machine. */
+enum ciphersms_mapper {CIPHERSMS_MAPPER_AUTO=-1,CIPHERSMS_MAPPER_SEGA=0,CIPHERSMS_MAPPER_CODEMASTERS=1,CIPHERSMS_MAPPER_KOREAN=2,CIPHERSMS_MAPPER_MSX=3,CIPHERSMS_MAPPER_NEMESIS=4,CIPHERSMS_MAPPER_FOURPAK=5,CIPHERSMS_MAPPER_JANGGUN=6,CIPHERSMS_MAPPER_LINEAR=7};
 CIPHERSMS_API int ciphersms_set_mapper(ciphersms_handle*,int mapper);
 CIPHERSMS_API int ciphersms_get_mapper(const ciphersms_handle*);
 /* Explicit 32 KiB SRAM import/export: frontends own file persistence.

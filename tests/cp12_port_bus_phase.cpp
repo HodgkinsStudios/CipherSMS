@@ -18,10 +18,10 @@ static Machine machine(){
 static Z80& cpu(Machine& m){return const_cast<Z80&>(m.cpu());}
 int main(){
     unsigned count=0;
-    // OUT (3Fh),A lowers TH, latching H *after* its 11-T-state I/O bus
+    // OUT (3Fh),A raises TH, latching H *after* its 11-T-state I/O bus
     // cycle rather than at instruction fetch time.
     {
-        Machine m=machine();auto& c=cpu(m);c.pc=0xc000;c.a=0xdd;
+        Machine m=machine();auto& c=cpu(m);c.pc=0xc000;c.a=0xff;m.writePort(0x3f,0xdd);
         m.writeMemory(0xc000,0xd3);m.writeMemory(0xc001,0x3f);
         m.vdp().scanlineCycles=220;
         const Byte before=m.vdp().horizontalCounter();
@@ -46,7 +46,7 @@ int main(){
     // ED 41 OUT (C),B and ED 40 IN B,(C) run in 12 T-states. With ignored
     // DD prefix they run in 16, and the bus still samples the final phase.
     for(int prefix=0;prefix<2;++prefix){
-        Machine m=machine();auto& c=cpu(m);c.pc=0xc000;c.b=0xdd;c.c=0x3f;
+        Machine m=machine();auto& c=cpu(m);c.pc=0xc000;c.b=0xff;c.c=0x3f;m.writePort(0x3f,0xdd);
         m.writeMemory(0xc000,Byte(prefix?0xdd:0xed));
         m.writeMemory(0xc001,Byte(prefix?0xed:0x41));
         if(prefix)m.writeMemory(0xc002,0x41);
@@ -76,8 +76,8 @@ int main(){
         check(p.wave[0]==false,"PSG write occurred before the previous-period tick");
         ++count;
     }
-    // Repeated block input must clock only the early 12-T-state bus phase
-    // before the port read, then all leftover 9 T-states (21 total).
+    // Repeated block input must clock only the early 13-T-state bus phase
+    // before the port read, then all leftover 8 T-states (21 total).
     {
         Machine m=machine();auto& c=cpu(m);c.pc=0xc000;c.b=2;c.c=0xbf;
         c.h=0xc1;c.l=0;

@@ -6,14 +6,17 @@ int main(){
     Machine m;
     m.clockDevices(100);
     // Port $7F returns the TH-edge-latched horizontal counter, not a free-running value.
+    m.writePort(0x3f,0xdd); // driven low does not latch
+    assert(m.readPort(0x7f)==0);
     const auto expected=m.vdp().horizontalCounter();
-    m.writePort(0x3f,0xdd); // P1 TH becomes an output driven low (falling edge)
+    m.writePort(0x3f,0xff); // release to input/high latches
     assert(m.readPort(0x7f)==expected);
     m.clockDevices(75);
     assert(m.readPort(0x7f)==expected);
-    m.writePort(0x3f,0xff); // P1 TH floats high
+    m.writePort(0x3f,0xdd);
+    assert(m.readPort(0x7f)==expected);
     const auto expected2=m.vdp().horizontalCounter();
-    m.writePort(0x3f,0xdd); // next falling edge latches new H count
+    m.writePort(0x3f,0xff); // rising edge
     assert(m.readPort(0x7f)==expected2);
     // The Pause button generates NMI once per press, not on held frames.
     m.setPauseButton(true);assert(m.cpu().nmiPending);

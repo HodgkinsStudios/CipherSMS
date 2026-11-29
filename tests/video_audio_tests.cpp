@@ -21,12 +21,12 @@ int main(){
     v.renderScanline(0);
     assert(v.framebuffer[0]==0xffff0000u);
     assert(v.framebuffer[7]==0xffff0000u);
-    assert(v.framebuffer[8]==0xff0000ffu);
+    assert(v.framebuffer[8]==0xff000000u); // tile palette zero, not backdrop
     assert(v.framebuffer[0]!=0xff000000u);
     writeRegister(v,0,0x24); // blank leftmost eight pixels
     v.renderScanline(0);
     assert(v.framebuffer[0]==0xff0000ffu);
-    assert(v.framebuffer[8]==0xff0000ffu);
+    assert(v.framebuffer[8]==0xff000000u); // tile palette zero, not backdrop
     writeRegister(v,0,0x04);
 
     // Sprites: early sprite has priority; 9th active sprite overflows.

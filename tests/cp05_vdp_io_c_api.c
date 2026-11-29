@@ -23,13 +23,15 @@ int main(void){
     ciphersms_write_port(h,0xbf,0);ciphersms_write_port(h,0xbf,0x00); // $0000 read, prefetched
     assert(ciphersms_read_port(h,0xbe)==0x3d);
     assert(ciphersms_read_port(h,0xbe)==0xa4);
-    // H counter latches on high-to-low TH (not live-updating).
+    // H counter latches on software TH low-to-high (not live-updating).
     assert(ciphersms_read_port(h,0x7f)==0);
     ciphersms_write_port(h,0x3f,0xdd);
+    assert(ciphersms_read_port(h,0x7f)==0);
+    ciphersms_write_port(h,0x3f,0xff);
     uint8_t first=ciphersms_read_port(h,0x7f);
     assert(first==0xf4); // first count at time zero
     assert(ciphersms_read_port(h,0x7f)==first);
-    ciphersms_write_port(h,0x3f,0x77); // another TH falls
+    ciphersms_write_port(h,0x3f,0x77); // another TH falls, no latch
     assert(ciphersms_read_port(h,0x7f)==first);
     ciphersms_reset(h);
     assert(ciphersms_read_port(h,0x7f)==0);
