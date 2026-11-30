@@ -11,6 +11,16 @@ namespace {
 void copyError(char* output,size_t n,const std::string& err){if(output&&n)std::snprintf(output,n,"%s",err.c_str());}
 }
 extern "C" {
+int ciphersms_set_audio_mask(ciphersms_handle* h,unsigned mask){if(!h||mask>31)return 0;h->machine.setAudioMask(mask);return 1;}
+unsigned ciphersms_get_audio_mask(const ciphersms_handle* h){return h?h->machine.audioMask():0;}
+int ciphersms_set_rom_patches(ciphersms_handle* h,const ciphersms_rom_patch* p,size_t n){
+    if(!h || n>256 || (n&&!p))return 0;
+    try{std::vector<ciphersms::Cartridge::RomPatch> v;v.reserve(n);
+        for(size_t i=0;i<n;++i){if(p[i].address>=0xc000 || p[i].compare< -1 || p[i].compare>255)return 0;
+            v.push_back({p[i].address,p[i].value,p[i].compare});}
+        h->machine.setRomPatches(std::move(v));return 1;
+    }catch(...){return 0;}
+}
 uint32_t ciphersms_abi_version(void){return CIPHERSMS_ABI_VERSION;}
 ciphersms_handle* ciphersms_create(void){return new(std::nothrow)ciphersms_handle;}
 void ciphersms_destroy(ciphersms_handle* h){delete h;}

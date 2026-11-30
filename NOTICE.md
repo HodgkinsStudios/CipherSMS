@@ -4,7 +4,7 @@ CipherSMS is an independent, unofficial Sega Master System emulator project crea
 
 Sega, Sega Master System and related product names, marks, trade dress and logos belong to their respective owners. Their appearance in the project artwork is for identification and commentary, not an assertion of affiliation.
 
-The project source package does not include copyrighted commercial ROMs, Sega BIOS files or game media. Users must obtain and use their own media lawfully. Third-party libraries used by the build (such as GTK3, SDL2 and zlib) have their own licenses and redistribution conditions.
+The project source package does not include copyrighted commercial ROMs, Sega BIOS files or game media. Users must obtain and use their own media lawfully. Third-party libraries used by the build (such as SDL2 and zlib) have their own licenses and redistribution conditions.
 
 **Source license:** Original CipherSMS software and documentation are distributed under the [MIT License](LICENSE). Third-party components retain their respective licenses. This license grants no trademark rights.
 
@@ -14,3 +14,7 @@ The project source package does not include copyrighted commercial ROMs, Sega BI
 
 ## External Z80 reference fixtures
 `tests/reference/singlestep_z80` contains a deterministic subset of SingleStepTests/z80 v1 (MIT, 2024 SingleStepTests); its LICENSE and provenance README accompany the fixtures. These are independent model-generated instruction cases, not physical hardware bus traces.
+
+## Desktop UI provenance
+
+The custom SDL2 desktop drawing, font, controller and capture helpers and minimal SDL declarations are adapted from the supplied CipherNES Ubuntu source (Copyright 2026 Jacob Hodgkins, MIT). The upstream notice is retained in `third_party/ciphernes_ui/LICENSE`. SMS-specific UI and host features are integrated in CipherSMS. SMS Game Genie and Pro Action Replay encodings follow the technical descriptions at [SMS Power! Game Genie](https://www.smspower.org/Development/GameGenie) and [Pro Action Replay](https://www.smspower.org/Development/ProActionReplay).

@@ -1,7 +1,0 @@
-# 1-based first frame, exclusive end, player 1 button (0=up,1=down,2=left,3=right,4=B1,5=B2)
-240 245 4
-300 305 5
-375 380 1
-400 405 4
-700 705 4
-740 1000 3

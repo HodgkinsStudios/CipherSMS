@@ -31,6 +31,15 @@ typedef struct ciphersms_cpu_state {
     uint8_t a,f,b,c,d,e,h,l,iff1,iff2,halted,interrupt_mode,faulted;
     uint64_t tstates;
 } ciphersms_cpu_state;
+/* Host audio audition: bits 0..2 PSG tones, bit 3 PSG noise, bit 4 FM.
+   All enabled by default; does not stop chip clocks or change registers.
+   Mask is host configuration, not part of the portable save-state format. */
+CIPHERSMS_API int ciphersms_set_audio_mask(ciphersms_handle*,unsigned mask);
+CIPHERSMS_API unsigned ciphersms_get_audio_mask(const ciphersms_handle*);
+typedef struct ciphersms_rom_patch { uint16_t address; uint8_t value; int16_t compare; } ciphersms_rom_patch;
+/* Optional host cheat overlays: cartridge ROM reads only, compare=-1 or 0..255.
+   Replaced atomically, cleared on successful ROM load, not serialized. */
+CIPHERSMS_API int ciphersms_set_rom_patches(ciphersms_handle*, const ciphersms_rom_patch*, size_t count);
 CIPHERSMS_API uint32_t ciphersms_abi_version(void);
 CIPHERSMS_API ciphersms_handle* ciphersms_create(void);
 CIPHERSMS_API void ciphersms_destroy(ciphersms_handle*);
@@ -89,7 +98,7 @@ enum ciphersms_analog_device { CIPHERSMS_ANALOG_NONE=0,CIPHERSMS_PADDLE=1,CIPHER
 CIPHERSMS_API int ciphersms_set_analog_device(ciphersms_handle*,unsigned port,int device);
 CIPHERSMS_API int ciphersms_set_paddle_position(ciphersms_handle*,unsigned port,unsigned position);
 CIPHERSMS_API int ciphersms_move_sports_pad(ciphersms_handle*,unsigned port,int dx,int dy);
-/* State format v13 (reads legacy v1-v12). ROM/BIOS/card/expansion bytes are not embedded; mounted media must already
+/* State format v15 (reads legacy v1-v14). ROM/BIOS/card/expansion bytes are not embedded; mounted media must already
    be loaded. Returns zero on allocation failure / insufficient capacity.
    ciphersms_state_size() is the number of bytes required at the time of query.
    Reloading a state validates checksum, mapper, and mounted-media fingerprints.

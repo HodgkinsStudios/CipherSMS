@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build all available project targets, including optional test and diagnostic binaries,
-# then run every registered regression test. Frontend builds when deps are installed.
+# then run every registered regression test. Desktop frontend uses SDL2 runtime loading.
 set -euo pipefail
 cd "$(dirname "$0")"
 variant="${1:-release}"
@@ -31,5 +31,5 @@ else
 fi
 printf 'Build and regression tests passed: %s\n' "$dir"
 if [[ ! -x "$dir/CipherSMS" ]]; then
-  printf 'Frontend not built: GTK3/SDL2 development packages missing. This is NOT a GUI verification.\n' >&2
+  printf 'Frontend not built: Desktop executable missing. This is NOT a GUI verification.\n' >&2
 fi

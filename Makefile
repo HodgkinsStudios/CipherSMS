@@ -5,8 +5,8 @@ CORE_SRC := src/core/Core.cpp src/core/Cpu.cpp src/core/Video.cpp src/core/Audio
 LIB := build/libCipherSMS.so
 UI_SRC := src/frontend/main.cpp
 OUT := build
-UI_CFLAGS := $(shell pkg-config --cflags gtk+-3.0 sdl2 2>/dev/null)
-UI_LIBS := $(shell pkg-config --libs gtk+-3.0 sdl2 2>/dev/null)
+UI_CFLAGS :=
+UI_LIBS := -ldl -lz
 LDLIBS += -lz -lm
 CORE_OBJS := $(patsubst src/core/%.cpp,$(OUT)/%.o,$(CORE_SRC)) $(OUT)/FmNative.o
 .PHONY: all core frontend test clean check-deps compat
@@ -22,9 +22,9 @@ $(LIB): $(CORE_OBJS)
 	$(CXX) -shared -Wl,-soname,libCipherSMS.so -o $@ $(CORE_OBJS) $(LDLIBS)
 core: $(LIB)
 check-deps:
-	@pkg-config --exists gtk+-3.0 sdl2 || (echo 'GTK3/SDL2 headers missing. sudo apt install libgtk-3-dev libsdl2-dev pkg-config' && exit 1)
+	@echo 'SDL2 runtime is checked at launch (install libsdl2-2.0-0).'
 frontend: check-deps $(OUT)/CipherSMS
-$(OUT)/CipherSMS: $(UI_SRC) include/ciphersms/ciphersms.h $(LIB) | $(OUT)
+$(OUT)/CipherSMS: $(UI_SRC) $(wildcard src/frontend/*.hpp) src/frontend/sdl2_minimal.h include/ciphersms/ciphersms.h $(LIB) | $(OUT)
 	$(CXX) $(CXXFLAGS) $(CPPFLAGS) $(UI_CFLAGS) $(UI_SRC) -o $@ -L$(OUT) -lCipherSMS -Wl,-rpath,'$$ORIGIN' $(UI_LIBS)
 $(OUT)/cp11_%: tests/cp11_%.cpp $(CORE_OBJS)
 	$(CXX) $(CXXFLAGS) $(CPPFLAGS) $< $(CORE_OBJS) -o $@ $(LDLIBS)

@@ -29,6 +29,12 @@ struct Cartridge {
     void writeMapper(Word,Byte);
     void setMapper(Mapper value){mapper=value;reset();}
     bool present() const {return !rom.empty();}
+    struct RomPatch { Word address; Byte value; int compare; };
+    std::vector<RomPatch> romPatches; // host-controlled; not serialized
+    Byte patchRom(Word address, Byte original) const {
+        for(const auto& p:romPatches) if(p.address==address && (p.compare<0 || p.compare==original)) return p.value;
+        return original;
+    }
     std::size_t bankCount() const;
 };
 struct Z80 {
@@ -140,6 +146,7 @@ struct Psg {
     int divider=0;
     void clock(int cpuCycles);
     std::int16_t sample() const;
+    std::int16_t sampleMasked(unsigned mask) const;
     void reset();
     void write(Byte);
 };
@@ -156,6 +163,9 @@ enum class Region : Byte { Export=0, Japan=1 };
 enum class AnalogDevice : Byte { None=0, Paddle=1, SportsRelative=2, SportsAbsolute=3 };
 class Machine {
 public:
+    void setAudioMask(unsigned mask) { audioMask_=mask; }
+    unsigned audioMask() const { return audioMask_; }
+    void setRomPatches(std::vector<Cartridge::RomPatch> patches) { cartridge_.romPatches=std::move(patches); }
 #ifdef CIPHERSMS_TEST_FLAT_BUS
     // Test-only, unbanked 64 KiB CPU bus. The production shared library
     // and all public C ABI functions are built without this override.
@@ -268,6 +278,7 @@ private:
 #ifdef CIPHERSMS_TEST_FLAT_BUS
     FlatBus* flatTestBus_=nullptr;
 #endif
+    unsigned audioMask_=31; // host-only audition; oscillators always advance
     Cartridge cartridge_;
     std::vector<Byte> bios_,card_,expansion_;
     // Documented built-in ROM layouts: 128 KiB slot 2; 256 KiB slots 1/2.

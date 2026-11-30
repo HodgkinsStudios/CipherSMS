@@ -29,7 +29,7 @@ bool Cartridge::load(const std::filesystem::path& path,std::string& error){
         if(!loadRomFromZip(path,bytes,error))return false;
     } else if(!readBytes(path,bytes,error,8*1024*1024))return false;
     if(bytes.size()>512 && bytes.size()%0x2000==512)bytes.erase(bytes.begin(),bytes.begin()+512);
-    rom=std::move(bytes);cartridgeRam.fill(0);reset();return true;
+    rom=std::move(bytes);romPatches.clear();cartridgeRam.fill(0);reset();return true;
 }
 // Codemasters' documented 16-byte header and complete word checksum.
 // Require strong evidence; unknown/modified images retain the Sega default.
@@ -57,8 +57,8 @@ Byte Cartridge::read(Word address) const {
     if(address>=0xC000 || rom.empty())return 0xFF;
     if(mapper==Mapper::Linear){
         // Unbanked ROM, including mirrors of power-of-two chips.
-        if((rom.size()&(rom.size()-1))==0)return rom[address&(rom.size()-1)];
-        return address<rom.size()?rom[address]:0xff;
+        if((rom.size()&(rom.size()-1))==0)return patchRom(address,rom[address&(rom.size()-1)]);
+        return address<rom.size()?patchRom(address,rom[address]):0xff;
     }
     if(mapper==Mapper::MSX || mapper==Mapper::Nemesis || mapper==Mapper::Janggun){
         const std::size_t count=(rom.size()+0x1fff)/0x2000;
@@ -72,7 +72,7 @@ Byte Cartridge::read(Word address) const {
             value=Byte(((value&0x33)<<2)|((value>>2)&0x33));
             value=Byte((value<<4)|(value>>4));
         }
-        return value;
+        return offset<rom.size()?patchRom(address,value):value;
     }
     if(mapper==Mapper::Codemasters && codemastersRamEnabled && address>=0xA000){
         return cartridgeRam[address-0xA000];
@@ -88,7 +88,7 @@ Byte Cartridge::read(Word address) const {
     // that common case; retain the exact modulo for irregular ROM sizes.
     if(bank>=count)bank%=count;
     const std::size_t idx=bank*0x4000+(address&0x3FFF);
-    return idx<rom.size()?rom[idx]:0xFF;
+    return idx<rom.size()?patchRom(address,rom[idx]):0xFF;
 }
 void Cartridge::write(Word address,Byte value){
     if(mapper==Mapper::Linear)return;
@@ -581,7 +581,7 @@ void Machine::clockDevices(int cycles){
     int left=cycles;
     while(left>0){
         const int slice=fm_.present()?std::min({left,16-psg_.divider,fm_.clocksToEdge()}):std::min(left,16-psg_.divider);
-        const int mixed=(fm_.psgAudible()?int(psg_.sample()):0)+(fm_.fmAudible()?int(fm_.sample()):0);
+        const int mixed=(fm_.psgAudible()?int((audioMask_&15)==15?psg_.sample():psg_.sampleMasked(audioMask_)):0)+(fm_.fmAudible()&&(audioMask_&16)?int(fm_.sample()):0);
         const auto amplitude=std::uint64_t(std::clamp(mixed,-32768,32767)+32768);
         const auto units=std::uint64_t(slice)*44100u;
         const auto remaining=freq-audioPhase_;

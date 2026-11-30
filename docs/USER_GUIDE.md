@@ -1,76 +1,47 @@
-# CipherSMS v0.2 — User guide
+# CipherSMS desktop — v0.3
 
-CipherSMS is an experimental Sega Master System emulator for Ubuntu Linux. Desktop UI behavior described below comes from the current GTK3/SDL2 frontend source; the GUI has not yet been interactively acceptance-tested on this runner.
+Launch `./build_emulator.sh` then `./build-emulator/CipherSMS`, or pass a ROM path on the command line. The custom SDL2 desktop is adapted from CipherNES: dark menus, pixel typography, panels, fullscreen switching and input capture. The native file/folder chooser uses the GTK3 runtime; no GTK3 headers are needed.
 
-## Launching
+## Menus
 
-From the repository root, after installing the [dependencies](BUILD_AND_VALIDATION.md):
-
-```bash
-./build_emulator.sh
-./build-emulator/CipherSMS
-```
-
-The normal interface has **File** and **Config** menus above a resizable game display. Under **Config → FM audio hardware (resets system)**, select PSG-only, Japanese Master System YM2413 or Mark III FM Sound Unit. The GTK frontend does not expose PAL/NTSC or SMS1/SMS2 selection; use the portable frontend for games requiring a specific hardware profile.
-
-## Loading media
-
-- **File → Load Sega Master System ROM** — select a `.sms`, `.bin`, `.rom` or `.zip` file.
-- A ZIP file must have **exactly one** ROM entry with one of those extensions; stored or Deflate compression is supported. Archives containing multiple ROM candidates, encrypted/ZIP64/split archives, and unsupported formats are rejected. Decoding is done in memory.
-- **File → Load SMS BIOS** — optional BIOS selection for a legally obtained compatible SMS BIOS. The application validates and copies the selected BIOS to the per-user data directory, then reloads it on subsequent launches.
-- **File → Reset** — reset the current machine.
-- **File → Exit** — close the program.
-
-No commercial ROMs or BIOS binaries are included. A ZIP containing a *collection* of games is not directly loadable; select an individual game ZIP instead.
-
-## Default controls
-
-| Input | Keyboard | Typical SDL2 gamepad mapping |
-| --- | --- | --- |
-| Up / Down / Left / Right | Arrow keys | D-pad |
-| Button 1 | Z | A |
-| Button 2 | X | B |
-| Pause / Start | P | Start |
-
-The code automatically chooses a compatible controller when one is connected, falling back to keyboard input when disconnected. This behavior is implemented in source but still needs an interactive hot-plug test on Ubuntu.
-
-### Remapping
-
-Go to **Config → Input**, select a keyboard or gamepad binding, and press the desired input. **Reset** restores defaults in the dialog; **Save** applies and persists bindings; **Return** applies current values without persisting them. `Escape` cancels key-capture mode. Emulation is paused while the dialog is active.
-
-## Where data is stored
-
-The application uses the Linux XDG config/data directories. With their defaults:
-
-| Content | Default location |
+| Menu | Functions |
 | --- | --- |
-| Input bindings | `~/.config/HodgkinsStudios/CipherSMS/input.ini` |
-| Imported BIOS | `~/.local/share/HodgkinsStudios/CipherSMS/BIOS/sms_bios.bin` |
-| Battery-backed SRAM | `~/.local/share/HodgkinsStudios/CipherSMS/saves/<rom-filename>.sav` |
+| File | Open ROM, reset, load optional BIOS, card/expansion media, eject optional card/expansion, quit |
+| Input | Connect/disconnect either controller port; select SMS peripheral |
+| Configure | Input remapping, SMS hardware profiles, fullscreen, stretched fullscreen, windowed, 100/50/25% speed, rewind enable |
+| System | Pause, save/load state, slots 1–5 |
+| Record | Record, Screenshot, Stop Recording, Record With Toast, Record With Timer, Configure Output Location, Set Default Output Location |
+| Audio | Mute, individual PSG tone/noise and FM output |
+| TAS | Record digital inputs, save, replay, stop, optional reset before recording |
+| Cheats | Add/edit/remove/toggle Game Genie and PAR codes, global enable, encoder/decoder |
+| Help | About and original CipherSMS logo |
 
-SRAM filenames use the **selected ROM/ZIP filename**, so moving a game between raw ROM and ZIP or renaming its file may create a different SRAM path. Back up saved data before renaming media.
+ROM, BIOS, card, expansion, TAS and AVI output folder selection use the native GTK desktop chooser (desktop portal when available). The native chooser runs in a separate short-lived process; the emulator resumes only after that process closes. Cancel leaves the current selection unchanged. ROM drag-and-drop is supported. Use `.sms`, `.bin`, `.rom`, or a ZIP containing exactly one compatible ROM. Unsupported encryption, ZIP64, split archives and multiple ROM entries are rejected. BIOS persists under the data directory; no BIOS or ROM is bundled. Hardware configuration changes reset the machine. Automatic region is a filename heuristic: `(Europe)` selects PAL, `(Japan)` selects Japan I/O. Adjust manually when needed. SMS1/SMS2, Export/Japan, PSG/Japanese FM/Mark III FM unit and all eight mapper choices are independent settings.
 
-The library offers *portable save-state APIs (v15 writes, v1–v14 reads)* to integrators. The v0.2 GTK frontend does not expose save/load-state menu items. Do not confuse battery SRAM with emulator save states.
+## Controls
 
-## Limits to be aware of
+| Function | Default |
+| --- | --- |
+| Port 1 D-pad / buttons 1 and 2 | Arrow keys / Z and X |
+| SMS Pause (NMI) | P |
+| Port 2 D-pad / buttons 1 and 2 | W S A D / G H |
+| Open ROM | Ctrl+O |
+| Fullscreen | Esc cycles windowed, aspect-preserving, stretched; F11 toggles |
+| Save state / load state / next slot | F5 / F8 / F6 |
+| Screenshot | F9 |
+| Video recording start / stop | F10 / F12 |
+| Rewind / fast forward | Hold R / T (150%) |
 
-- Rendering and audio are still being refined for accuracy; some games or diagnostic tests may fail.
-- ZIP64, split and encrypted ZIPs are not supported.
-- The GUI source exists but has not yet passed interactive acceptance in this environment; joystick, audio-device, resize and game-loading behavior require hands-on verification.
-- No Windows/macOS binary or portability claim is made by this release.
+When a controller is connected it takes priority for gameplay on the assigned port. Keyboard host shortcuts remain active. Controller Input shows separate key and pad binding cells, supports mapped buttons, axes, joystick buttons/hats, and device selection. Select a cell, press the desired control, and Save. Reset Defaults and Unassign modify the working bindings; Return discards unsaved changes. ESC cancels capture. Emulation pauses while menus or panels are active. Physical controller compatibility requires device testing.
 
-See [compatibility and validation](COMPATIBILITY.md) for evidence and outstanding work.
+## Save data and capture
 
-## Portable X11 and headless frontend
+The data root defaults to `~/.local/share/HodgkinsStudios/CipherSMS` (or `$XDG_DATA_HOME/HodgkinsStudios/CipherSMS`). `config/desktop.ini` stores settings and mappings. `BIOS/sms_bios.bin` retains the imported BIOS. `Saves/`, `SaveState/`, `Screenshots/`, `Videos/`, `TAS/`, and `Cheats/` hold SRAM, state slots, PNG images, AVI video, input movies and cheat files. Names contain a sanitized ROM filename and CRC of the selected file; different ZIP/raw packaging may produce different names. Existing v0.2 lower-case `saves/` files are tried on load; the old GTK binding file is not automatically migrated. Back up older saves before changing versions. The state format remains v15; mounted media must match. For best results load states under the same host device/profile settings.
 
-The buildable portable X11/headless frontend accepts `--sms1` for original 315-5124 hardware and `--sms2` for 315-5246 hardware (default). Example: `./build-portable-x11/CipherSMS_Portable --sms1 --pal game.sms`. Revision choice affects VDP sprite zoom, address decoding and available display heights; it does not automatically select PAL or NTSC. The original GTK frontend has not yet gained a hardware-model option.
+PNG and AVI capture raw emulated pixels, not the desktop menus. AVI uses uncompressed video and 44.1 kHz mono PCM at the hardware rate. Recording stops if the video height changes or the writer reaches its size/I/O limit. Use Record → Configure Output Location to select an alternative AVI folder. Set Default Output Location restores the default `Videos/` directory and shows a right-aligned [X] only while the default is active. PNG screenshots still use `Screenshots/`. The AVI folder selection persists across launches. Rewind stores up to 600 compressed states within 64 MiB; the actual duration depends on content. It is unavailable with analog/optical peripherals or video recording. Slow/fast playback resamples audio rather than preserving pitch. TAS records digital pad masks and an initial checked state (CSMTAS1); use the same loaded media, standard pads, cheats off and all audio channels enabled. Recording/replay run at nominal speed, and state loading is disabled during TAS. Rewind can branch the recording timeline. No cross-emulator movie compatibility is claimed.
 
+Game Genie accepts SMS/Game Gear-compatible 6- or 9-digit hexadecimal ROM codes, optionally with dashes; the encoder supports addresses 0000–BFFF and optional comparison bytes. PAR accepts 6/8 hexadecimal digits for CPU-bus RAM writes C000–FFF7, applied once per frame; no mapper-control writes. Enable cheats explicitly after adding codes. Codes can alter gameplay and invalidate ordinary accuracy comparisons. They are disabled on new ROM loads.
 
-Build the alternative frontend with `./build_portable.sh x11` (requires X11 development headers for windowed operation) or `./build_portable.sh headless`.
+## Portable frontend
 
-```bash
-./build-portable-x11/CipherSMS_Portable --pal --audio /path/to/game.sms
-./build-portable-headless/CipherSMS_Portable --headless --frames 600 --screenshot frame.ppm --wav audio.wav /path/to/game.sms
-```
-
-Use `--help` for current options. The portable frontend supports independent SMS1/SMS2, PAL/NTSC, region, mapper and FM configuration. The X11 defaults are arrows, Z/X, Enter for hardware Pause, F2 reset, F3 host pause and Esc exit. Live audio is optional and requires the SDL2 runtime on Linux. Use `--sram` to specify persistent battery RAM. The experimental VDP bus mode is opt-in; retain the default for normal use. The portable frontend is a separate command-line-driven application, not the GTK menu interface.
+The older X11/headless frontend remains separate. Build with `./build_portable.sh x11` or `./build_portable.sh headless`; use `--help` to inspect its own flags. For compatibility limits and verification scope, see [Compatibility](COMPATIBILITY.md).

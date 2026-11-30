@@ -1,4 +1,4 @@
-# Compatibility, performance and accuracy — v0.2
+# Compatibility, performance and accuracy — v0.3 development
 
 ## Complete tested-collection boot compatibility
 
@@ -25,11 +25,11 @@ All **261 game ROMs and one Hang-On built-in-game BIOS** in the supplied 262-ent
 
 | Validation | Result and scope |
 | --- | --- |
-| Release CTest | 69 suites on X11-enabled builds |
+| Release CTest | 72 suites on X11-enabled builds |
 | Sanitizers | 67/67 full core optimization ASan/UBSan suites; 2 new presentation/pacing suites separately tested, leak detection disabled |
 | Independent CPU | 2,880 sampled SingleStepTests model-generated cases across 45 opcode forms; not exhaustive hardware traces |
 | Independent VDP | 54/55 for each SMS1/SMS2 NTSC/PAL profile (216/220), offscreen-Y sprite collision outstanding |
-| C ABI | 59 functions, retaining the original 37 names; public ABI v1 |
+| C ABI | 62 functions, retaining the original 37 names; public ABI v1 |
 | Save states | Format v15, reads v1–v14; actual older v14 snapshot restoration tested |
 | FM | 50,000 matching native synthesis samples and 1,500 replay cases; 4 diagnostic configurations; 20 selected games with active FM |
 
@@ -46,6 +46,12 @@ The core's nine-title single-core benchmark on a virtual AMD EPYC host improved 
 - PSG and YM2413 FM synthesis are implemented; physical analog mixing, filters and chip timing remain unverified. Mark III FM-unit support is not a complete Mark III system profile.
 - Joypads, Light Phaser, paddle, Sports Pad, SegaScope latch and Japanese rapid fire are represented; analog/optical timing and physical stereo presentation remain incomplete.
 - California Games II boots in PAL; NTSC hardware behavior is still under review. DARC and Terminator 2 reach gameplay but VDP arbitration/raster fidelity remains under review. Super Space Invaders runs but revision-to-revision audio differences still need reference validation.
-- The original GTK3/SDL2 frontend was not interactively verified in the preparation environment. Portable X11/headless paths were exercised; full gameplay, physical audio, controllers and display testing are not certified.
+- The new SDL2 desktop was exercised on virtual X11 with dummy audio. Physical audio, controllers, display and full gameplay are not certified.
 
 No single meaningful aggregate hardware-accuracy percentage can be derived from these tests.
+
+## Desktop development verification (CP043)
+
+The 262-entry pixel-exact replay passed after adding optional ROM patches and mixer controls, with zero CPU faults. All 71 Release suites passed, including host storage/cheat/rewind/TAS and optional core overlay checks. The CP044 frontend-only update passed all 72 Release suites and left the core binary byte-identical. CP045 passed all 73 Release suites with the native dialog lifecycle fix and retained the identical core binary. The inherited VDP and sanitizer results above are not fresh reruns of the external hardware diagnostics.
+
+The CP042 comparison across 21 ROM/hardware configurations (7,560 frames per build) produced identical video and PCM hashes, serialized states, sample counts and fault flags with patches disabled and all channels enabled. Real X11 mouse/key automation verified two state slots, PNG capture, AVI (raw video and PCM at 44.1 kHz), keyboard remapping and persistence, hardware profile selection, TAS record/replay, display-mode switching and menu exit. A 900-frame NTSC run averaged 59.428 FPS and a 750-frame PAL run averaged 49.306 FPS with zero discarded audio bytes; each had one clock rebase. These results do not certify locked speed on physical hardware. Fullscreen presentation still requires verification on the target desktop environment. The two new regression suites are Release-tested; the complete new tree has not yet been sanitizer-tested.

@@ -20,6 +20,13 @@
       </Target>
     </Build>
     <Unit filename="src/frontend/main.cpp" />
+    <Unit filename="src/frontend/DesktopUi.hpp" />
+    <Unit filename="src/frontend/NativeChooser.hpp" />
+    <Unit filename="src/frontend/HostFeatures.hpp" />
+    <Unit filename="src/frontend/LogoData.hpp" />
+    <Unit filename="src/frontend/FramePacer.hpp" />
+    <Unit filename="src/frontend/sdl2_minimal.h" />
+
     <Unit filename="include/ciphersms/ciphersms.h" />
     <Unit filename="Makefile"><Option compile="0" link="0" /></Unit>
     <Extensions><code_completion /></Extensions>

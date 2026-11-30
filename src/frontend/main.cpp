@@ -1,518 +1,165 @@
-#include "ciphersms/ciphersms.h"
-#include <memory>
-#include <stdexcept>
-#include <gtk/gtk.h>
-#include <gdk/gdkkeysyms.h>
-#include <SDL.h>
-#include <algorithm>
-#include <cstdint>
-#include <vector>
+// CipherSMS desktop frontend. Visual primitives adapted from CipherNES Ubuntu (MIT).
+#include "DesktopUi.hpp"
+#include "NativeChooser.hpp"
+#include "HostFeatures.hpp"
+#include "FramePacer.hpp"
+#include "LogoData.hpp"
 #include <array>
-#include <filesystem>
-#include <fstream>
-#include <string>
+#include <cmath>
+#include <ctime>
+#include <memory>
+#include <thread>
 #include <utility>
-
-namespace fs=std::filesystem;
-
-
+using namespace desktop;
+using namespace smsui;
 namespace {
-constexpr int Actions=7;
-const char* const names[Actions]={"Up","Down","Left","Right","Button 1","Button 2","Pause / Start"};
-const char* const iniNames[Actions]={"up","down","left","right","button1","button2","pause"};
-
-struct Binding { guint key; int gamepad; };
-using Bindings=std::array<Binding,Actions>;
-
-Bindings defaults() {
-    return {{{GDK_KEY_Up,SDL_CONTROLLER_BUTTON_DPAD_UP},
-             {GDK_KEY_Down,SDL_CONTROLLER_BUTTON_DPAD_DOWN},
-             {GDK_KEY_Left,SDL_CONTROLLER_BUTTON_DPAD_LEFT},
-             {GDK_KEY_Right,SDL_CONTROLLER_BUTTON_DPAD_RIGHT},
-             {GDK_KEY_z,SDL_CONTROLLER_BUTTON_A},
-             {GDK_KEY_x,SDL_CONTROLLER_BUTTON_B},
-             {GDK_KEY_p,SDL_CONTROLLER_BUTTON_START}}};
-}
-
-fs::path configFile() {
-    return fs::path(g_get_user_config_dir())/"HodgkinsStudios"/"CipherSMS"/"input.ini";
-}
-fs::path biosFile() {
-    return fs::path(g_get_user_data_dir())/"HodgkinsStudios"/"CipherSMS"/"BIOS"/"sms_bios.bin";
-}
-
-std::string keyName(guint key) {
-    const gchar* v=gdk_keyval_name(key);
-    return v?v:"Unknown";
-}
-std::string gamepadName(int button) {
-    if (button<0 || button>=SDL_CONTROLLER_BUTTON_MAX) return "Unknown";
-    const char* s=SDL_GameControllerGetStringForButton(static_cast<SDL_GameControllerButton>(button));
-    return s?s:"Unknown";
-}
-
-Bindings loadBindings() {
-    auto b=defaults();
-    GKeyFile* ini=g_key_file_new();
-    auto file=configFile().string();
-    if (g_key_file_load_from_file(ini,file.c_str(),G_KEY_FILE_NONE,nullptr)) {
-        for (int i=0;i<Actions;++i) {
-            std::string k=std::string(iniNames[i])+"_key";
-            std::string p=std::string(iniNames[i])+"_pad";
-            if (g_key_file_has_key(ini,"bindings",k.c_str(),nullptr)) {
-                gint v=g_key_file_get_integer(ini,"bindings",k.c_str(),nullptr);
-                if (v>0 && v<=0x10ffff) b[i].key=static_cast<guint>(v);
-            }
-            if (g_key_file_has_key(ini,"bindings",p.c_str(),nullptr)) {
-                gint v=g_key_file_get_integer(ini,"bindings",p.c_str(),nullptr);
-                if (v>=0 && v<SDL_CONTROLLER_BUTTON_MAX) b[i].gamepad=v;
-            }
-        }
-    }
-    g_key_file_unref(ini);
-    return b;
-}
-
-bool saveBindings(const Bindings& b,std::string& error) {
-    GKeyFile* ini=g_key_file_new();
-    for (int i=0;i<Actions;++i) {
-        const std::string k=std::string(iniNames[i])+"_key";
-        const std::string p=std::string(iniNames[i])+"_pad";
-        g_key_file_set_integer(ini,"bindings",k.c_str(),static_cast<gint>(b[i].key));
-        g_key_file_set_integer(ini,"bindings",p.c_str(),b[i].gamepad);
-    }
-    gsize length=0;
-    gchar* content=g_key_file_to_data(ini,&length,nullptr);
-    bool ok=false;
-    try {
-        fs::create_directories(configFile().parent_path());
-        GError* gerror=nullptr;
-        auto file=configFile().string();
-        ok=g_file_set_contents(file.c_str(),content,static_cast<gssize>(length),&gerror);
-        if (gerror) { error=gerror->message;g_error_free(gerror); }
-    } catch (const std::exception& ex) { error=ex.what(); }
-    g_free(content);
-    g_key_file_unref(ini);
-    return ok;
-}
-
+constexpr int Bar=38, Status=30, Item=32, Actions=15;
+const char* actionNames[Actions]={"UP","DOWN","LEFT","RIGHT","BUTTON 1","BUTTON 2","PAUSE","SAVE STATE","LOAD STATE","NEXT SLOT","SCREENSHOT","RECORD","STOP RECORD","REWIND","FAST FORWARD"};
+struct Binding {SDL_Scancode key=0;PadBinding pad;};
+using Bindings=std::array<std::array<Binding,Actions>,2>;
+struct Menu {std::string title;std::vector<std::pair<int,std::string>> items;};
+struct Row {SDL_Rect r;int action;};
+struct Code {std::string text;Cheat code;bool enabled=true;};
+enum Cmd {Open=1,Bios,Reset,Quit,Card,Expansion,EjectCard,EjectExpansion,Input=20,RecordToast,RecordTimer,RewindToggle,CustomAVI,Full=30,Stretch,Window,Pause,Mute,Save,Load,NextSlot,Shot,Record,StopRec,Speed100,Speed50,Speed25,Slot1=50,Slot2,Slot3,Slot4,Slot5,Hardware=60,NTSC,PAL,AutoRegion,SMS1,SMS2,Export,Japan,FMOff,FMJapan,FMMarkIII,Mapper0=80,Mapper1,Mapper2,Mapper3,Mapper4,Mapper5,Mapper6,Mapper7,MapperAuto,Port1=100,Port2,TasStart=110,TasStop,TasPlay,TasStopPlay,TasReset,Cheats=120,Genie,EnableCheats,About=130,Back=140,ResetBindings,Unassign,SaveBindings,CheatAddGG,CheatAddPAR,CheatRemove,CheatToggle,GGDecode,GGEncode,GGUse,GGClear,Dev1,Dev2,Audio1=180,Audio2,Audio3,AudioNoise,AudioFM,GroupSpeed=190,GroupSlot,GroupAudio,GroupP1,GroupP2,DefaultAVI,CheatUpdate};
+enum Panel {Game,Controller,Settings,CheatPanel,GeniePanel,Info};
+enum FileKind {RomFile,BiosFile,CardFile,ExpansionFile,MovieFile,FolderFile};
+struct Deleter{void operator()(ciphersms_handle* h)const{ciphersms_destroy(h);}};
 class App {
+    SDLApi s;SDL_Window* win=nullptr;SDL_Renderer* ren=nullptr;SDL_Texture* tex=nullptr,*logo=nullptr;SDL_AudioDeviceID audio=0;
+    std::unique_ptr<ciphersms_handle,Deleter> core{ciphersms_create()};
+    fs::path root=dataRoot(),romPath,aviDirectory;std::string romId,display="NO ROM",notice;Uint32 noticeUntil=0;
+    int w=1100,h=720,mx=0,my=0,menu=-1,submenu=-1,displayMode=0,slot=1,speed=100,texHeight=0,recordHeight=0;bool running=true,focused=true,paused=false,muted=false,rewindEnabled=true,recordTimer=false,recordToast=true,autoRegion=true,showMenus=true,resetBeforeMovie=false,cheatsEnabled=false;
+    Panel panel=Game;int scroll=0;NativeChooser chooser;
+    std::string field[4];int activeField=-1,selectedCheat=-1,capturePort=-1,captureIndex=-1;bool capturePad=false;
+    Bindings binds{},working{};std::vector<HostController> pads;std::array<int,2> assigned{{-1,-1}};std::array<int,2> devices{{0,0}};std::array<bool,2> connected{{true,true}};int mapper=-1;bool padReady=false,mouseHeld=false;int dx=0,dy=0;SDL_Rect gameRect{};
+    std::vector<Menu> menus;std::vector<Row> hits;size_t menuHitStart=0;std::vector<Code> codes;History history;Movie movie;int tas=0;size_t movieCursor=0;AviWriter avi;fs::path recordingPath;std::vector<int16_t> pcm;std::array<bool,8> prevSpecial{};double audioPhase=0;int lastSpeed=100;bool wasRewind=false,dirty=true;uint64_t frames=0,late=0,rebases=0,recordStarted=0,recordFrames=0;uint64_t audioDiscarded=0,audioMaxQueued=0;
+    FramePacer::Time next=FramePacer::now();uint64_t fraction=0;int limit=0;bool unpaced=false;std::string preview,uiCapture;
+    ciphersms_handle* c(){return core.get();} bool loaded(){return ciphersms_supports_playback(c());} bool pal(){return ciphersms_get_video_standard(c())==CIPHERSMS_PAL;}
+    void toast(std::string t){notice=std::move(t);noticeUntil=s.GetTicks()+3000;dirty=true;std::cerr<<notice<<'\n';}
+    void clearAudio(){if(audio)s.ClearQueuedAudio(audio);audioPhase=0;}
+    void resetClock(){next=FramePacer::now();fraction=0;clearAudio();}
+    void clearHistory(){history.clear();wasRewind=false;}
+    void stopCapture(){if(avi.isOpen()){bool good=avi.healthy();avi.close();toast(good?"VIDEO SAVED: "+recordingPath.filename().string():"VIDEO CLOSED - SIZE OR I/O LIMIT");}}
+    void stopMovie(){if(tas==1){auto path=uniquePath("TAS",".tas");if(atomicWrite(path,encodeMovie(movie)))toast("TAS SAVED: "+path.filename().string());else toast("TAS SAVE FAILED");}tas=0;movie={};movieCursor=0;clearHistory();}
+    void barrier(){stopCapture();stopMovie();clearHistory();resetClock();}
+    void setPanel(Panel p){panel=p;menu=submenu=-1;captureIndex=-1;activeField=-1; s.StopTextInput();if(p==Controller)working=binds;if(!tas)ciphersms_clear_inputs(c());resetClock();dirty=true;}
+    void defaults(Bindings& b){b={};int k[]={SDL_SCANCODE_UP,SDL_SCANCODE_DOWN,SDL_SCANCODE_LEFT,SDL_SCANCODE_RIGHT,SDL_SCANCODE_Z,SDL_SCANCODE_X,SDL_SCANCODE_P,SDL_SCANCODE_F5,SDL_SCANCODE_F8,SDL_SCANCODE_F6,SDL_SCANCODE_F9,SDL_SCANCODE_F10,SDL_SCANCODE_F12,SDL_SCANCODE_R,SDL_SCANCODE_T};for(int i=0;i<Actions;++i)b[0][i].key=k[i];int p2[]={SDL_SCANCODE_W,SDL_SCANCODE_S,SDL_SCANCODE_A,SDL_SCANCODE_D,SDL_SCANCODE_G,SDL_SCANCODE_H};for(int i=0;i<6;++i)b[1][i].key=p2[i];for(int p=0;p<2;++p){for(int i=0;i<4;++i)b[p][i].pad={PAD_BIND_STANDARD_DIRECTION,i,0};b[p][4].pad={PAD_BIND_GAMEPAD_BUTTON,SDL_CONTROLLER_BUTTON_A,0};b[p][5].pad={PAD_BIND_GAMEPAD_BUTTON,SDL_CONTROLLER_BUTTON_B,0};}b[0][6].pad={PAD_BIND_GAMEPAD_BUTTON,SDL_CONTROLLER_BUTTON_START,0};}
+    void loadConfig(){defaults(binds);std::ifstream f(root/"config/desktop.ini");std::string tag;int p,i,k,a,b,d;while(f>>tag){if(tag=="bind"){if(!(f>>p>>i>>k>>a>>b>>d))break;if(p>=0&&p<2&&i>=0&&i<Actions&&k>=0&&k<512&&a>=0&&a<=6&&b>=-1&&b<256&&d>=-1&&d<=8)binds[p][i]={k,PadBinding(a,b,d)};}else if(tag=="settings"){int ar,mu,rw,rt,st,region,model,fm,standard;if(f>>ar>>mu>>rw>>rt>>st>>region>>model>>fm>>standard>>mapper){autoRegion=ar!=0;muted=mu!=0;rewindEnabled=rw!=0;recordTimer=rt!=0;slot=std::clamp(st,1,5);ciphersms_set_region(c(),region);ciphersms_set_vdp_model(c(),model);ciphersms_set_fm_mode(c(),fm);ciphersms_set_video_standard(c(),standard);if(mapper< -1||mapper>7)mapper=-1;ciphersms_set_mapper(c(),mapper);}}else if(tag=="audio"){unsigned mask;int to;if(f>>mask>>to){ciphersms_set_audio_mask(c(),mask);recordToast=to!=0;}}else if(tag=="avi"){std::string v;if(f>>std::quoted(v))aviDirectory=normalizedOutput(v,root/"Videos");}else if(tag=="device"){int p,v,k;if(f>>p>>v>>k&&p>=0&&p<2&&v>=0&&v<5){devices[p]=v;connected[p]=k!=0;}}else{std::string discard;std::getline(f,discard);}}}
+    bool saveConfig(){std::ostringstream o;o<<"settings "<<autoRegion<<' '<<muted<<' '<<rewindEnabled<<' '<<recordTimer<<' '<<slot<<' '<<ciphersms_get_region(c())<<' '<<ciphersms_get_vdp_model(c())<<' '<<ciphersms_get_fm_mode(c())<<' '<<ciphersms_get_video_standard(c())<<' '<<mapper<<'\n';for(int p=0;p<2;++p)for(int i=0;i<Actions;++i){auto b=binds[p][i];o<<"bind "<<p<<' '<<i<<' '<<b.key<<' '<<b.pad.kind<<' '<<b.pad.control<<' '<<b.pad.direction<<'\n';}o<<"audio "<<ciphersms_get_audio_mask(c())<<' '<<recordToast<<'\n'<<"avi "<<std::quoted(aviDirectory.string())<<'\n';for(int p=0;p<2;++p)o<<"device "<<p<<' '<<devices[p]<<' '<<connected[p]<<'\n';return atomicText(root/"config/desktop.ini",o.str());}
+    fs::path uniquePath(const char* dir,const char* ext){std::error_code ec;fs::create_directories(root/dir,ec);auto base=romId.empty()?"SMS":romId;auto outDir=std::string(dir)=="Videos"&&!aviDirectory.empty()?aviDirectory:root/dir;fs::create_directories(outDir,ec);auto p=outDir/(base+"-"+std::to_string(std::time(nullptr))+ext);for(int i=1;fs::exists(p,ec);++i)p=outDir/(base+"-"+std::to_string(std::time(nullptr))+"-"+std::to_string(i)+ext);return p;}
+    void saveSram(){if(romId.empty())return;Bytes b(ciphersms_sram_size(c()));if(!b.empty()&&ciphersms_copy_sram(c(),b.data(),b.size())==b.size()&&!atomicWrite(root/"Saves"/(romId+".sav"),b))toast("SRAM SAVE FAILED");}
+    void importSram(){auto b=read(root/"Saves"/(romId+".sav"));if(b.empty())b=read(root/"saves"/(romPath.filename().string()+".sav"));if(!b.empty()&&!ciphersms_import_sram(c(),b.data(),b.size()))toast("SRAM SIZE MISMATCH");}
+    void applyCheats(){std::vector<ciphersms_rom_patch> p;if(cheatsEnabled)for(auto& x:codes)if(x.enabled&&!x.code.ram)p.push_back({x.code.address,x.code.value,int16_t(x.code.compare)});ciphersms_set_rom_patches(c(),p.data(),p.size());}
+    void loadCodes(){selectedCheat=-1;scroll=0;codes.clear();cheatsEnabled=false;std::ifstream f(root/"Cheats"/(romId+".txt"));std::string type,t;int on;while(codes.size()<256&&f>>type>>on>>t){Cheat code;if((type=="GG"?decodeGG(t,code):type=="PAR"&&decodePAR(t,code)))codes.push_back({t,code,on!=0});}applyCheats();}
+    void saveCodes(){if(romId.empty())return;std::ostringstream o;for(auto& x:codes)o<<(x.code.ram?"PAR":"GG")<<' '<<x.enabled<<' '<<x.text<<'\n';if(!atomicText(root/"Cheats"/(romId+".txt"),o.str()))toast("CHEAT SAVE FAILED");}
+    bool loadRom(const fs::path& p){auto id=identity(p);if(id.empty()){toast("CANNOT READ ROM");return false;}saveSram();char err[512]{};if(!ciphersms_load_rom(c(),p.c_str(),err,sizeof err)){toast(err);return false;}barrier();romPath=p;romId=id;display=p.filename().string();if(autoRegion){auto t=lowerText(display);ciphersms_set_video_standard(c(),t.find("(europe)")!=std::string::npos?1:0);ciphersms_set_region(c(),t.find("(japan)")!=std::string::npos?1:0);}importSram();loadCodes();paused=false;reapplyDevices();setPanel(Game);s.SetWindowTitle(win,("CipherSMS - "+display).c_str());toast("ROM LOADED: "+display);return true;}
+    void loadMedia(const fs::path& p,FileKind k){char err[512]{};saveSram();int ok=k==BiosFile?ciphersms_load_bios(c(),p.c_str(),err,sizeof err):ciphersms_load_media(c(),k==CardFile?0:1,p.c_str(),err,sizeof err);if(!ok){toast(err);return;}barrier();if(k==BiosFile){auto b=read(p);if(!atomicWrite(root/"BIOS/sms_bios.bin",b))toast("BIOS PERSISTENCE FAILED");else toast("BIOS LOADED");}else toast("MEDIA LOADED");paused=false;reapplyDevices();setPanel(Game);}
+    void reapplyDevices(){for(unsigned p=0;p<2;++p){ciphersms_set_light_phaser(c(),p,connected[p]&&devices[p]==1);ciphersms_set_analog_device(c(),p,connected[p]&&devices[p]>=2?devices[p]-1:0);}}
+    void openBrowser(FileKind k){
+        menu=submenu=-1;dirty=true;resetClock();mouseHeld=false;
+        if(!tas)ciphersms_clear_inputs(c());
+        const char* titles[]={"Load Sega Master System ROM","Load SMS BIOS","Load SMS Card","Load SMS Expansion","Open TAS Recording","Configure Output Location"};
+        std::error_code ec;
+        fs::path initial=k==FolderFile?(aviDirectory.empty()?root/"Videos":aviDirectory):k==MovieFile?root/"TAS":romPath.empty()?fs::path(getenv("HOME")?getenv("HOME"):"/"):romPath.parent_path();
+        if(k==FolderFile||k==MovieFile)fs::create_directories(initial,ec);
+        if(!fs::is_directory(initial,ec))initial=getenv("HOME")?getenv("HOME"):"/";
+        bool suspended=displayMode&&s.SetWindowFullscreen(win,0)==0;
+        std::vector<const char*> patterns=k==MovieFile?std::vector<const char*>{"*.tas","*.TAS"}:std::vector<const char*>{"*.sms","*.SMS","*.bin","*.BIN","*.rom","*.ROM","*.zip","*.ZIP","*.bios","*.BIOS"};
+        auto result=chooser.choose(titles[k],initial,k==FolderFile,patterns);
+        if(suspended&&s.SetWindowFullscreen(win,SDL_WINDOW_FULLSCREEN_DESKTOP)!=0){displayMode=0;showMenus=true;toast("FULLSCREEN RESTORE FAILED");}
+        if(auto raise=reinterpret_cast<void(*)(SDL_Window*)>(dlsym(s.library,"SDL_RaiseWindow")))raise(win);
+        // Consume stale chooser keystrokes/clicks, but retain close/drop/hotplug events.
+        if(auto pump=reinterpret_cast<void(*)()>(dlsym(s.library,"SDL_PumpEvents")))pump();
+        if(auto flush=reinterpret_cast<void(*)(Uint32,Uint32)>(dlsym(s.library,"SDL_FlushEvents")))flush(SDL_KEYDOWN,SDL_MOUSEWHEEL);
+        if(auto reset=reinterpret_cast<void(*)()>(dlsym(s.library,"SDL_ResetKeyboard")))reset();
+        mouseHeld=false;dx=dy=0;prevSpecial.fill(false);
+        resetClock();dirty=true;
+        if(result.result==NativeChoice::Unavailable){toast("NATIVE FILE CHOOSER FAILED - CHECK GTK3 RUNTIME");return;}
+        if(result.result!=NativeChoice::Selected)return;
+        const auto& p=result.path;
+        if(k==FolderFile){
+            if(!fs::is_directory(p,ec)){toast("DIRECTORY NOT FOUND");return;}
+            aviDirectory=normalizedOutput(p,root/"Videos");
+            toast(saveConfig()?(aviDirectory.empty()?"DEFAULT AVI FOLDER":"AVI FOLDER SET"):"OUTPUT SETTINGS SAVE FAILED");
+        }else if(k==RomFile)loadRom(p);
+        else if(k==MovieFile){Movie m;std::string e;if(!decodeMovie(read(p),m)||!restore(c(),m.start,e)){toast("INVALID TAS OR MEDIA MISMATCH: "+e);return;}barrier();movie=std::move(m);tas=2;movieCursor=0;paused=false;setPanel(Game);toast("TAS PLAYBACK");}
+        else loadMedia(p,k);
+    }
+    void refreshPads(){if(!padReady)return;for(auto& p:pads){if(p.gamepad)s.GameControllerClose(p.gamepad);else if(p.joystick)s.JoystickClose(p.joystick);}pads.clear();for(int i=0;i<s.NumJoysticks();++i){HostController p;if(s.IsGameController(i)){p.gamepad=s.GameControllerOpen(i);if(p.gamepad)p.joystick=s.GameControllerGetJoystick(p.gamepad);}if(!p.joystick)p.joystick=s.JoystickOpen(i);if(!p.joystick)continue;p.mapped=p.gamepad;p.instanceId=s.JoystickInstanceID(p.joystick);const char* n=s.JoystickNameForIndex(i);p.name=n?n:"JOYSTICK";p.axes=s.JoystickNumAxes(p.joystick);p.buttons=s.JoystickNumButtons(p.joystick);p.hats=s.JoystickNumHats(p.joystick);pads.push_back(p);}assigned={pads.empty()?-1:0,pads.size()>1?1:-1};if(!tas)ciphersms_clear_inputs(c());prevSpecial.fill(false);dirty=true;}
+    bool padDown(int port,PadBinding b){int ix=assigned[port];if(ix<0||ix>=int(pads.size()))return false;auto& p=pads[ix];auto axis=[&](int i){return p.gamepad?s.GameControllerGetAxis(p.gamepad,i):i>=0&&i<p.axes?s.JoystickGetAxis(p.joystick,i):0;};if(b.kind==PAD_BIND_STANDARD_DIRECTION&&b.control>=0&&b.control<4){int i=b.control;bool d=p.gamepad?s.GameControllerGetButton(p.gamepad,SDL_CONTROLLER_BUTTON_DPAD_UP+i):p.hats&&(s.JoystickGetHat(p.joystick,0)&(i==0?SDL_HAT_UP:i==1?SDL_HAT_DOWN:i==2?SDL_HAT_LEFT:SDL_HAT_RIGHT));return d||(i%2?axis(i<2?1:0)>16000:axis(i<2?1:0)<-16000);}if(b.kind==PAD_BIND_GAMEPAD_BUTTON)return p.gamepad?b.control>=0&&b.control<=20&&s.GameControllerGetButton(p.gamepad,b.control):b.control>=0&&b.control<p.buttons&&s.JoystickGetButton(p.joystick,b.control);if(b.kind==PAD_BIND_GAMEPAD_AXIS)return b.control>=0&&b.control<6&&axis(b.control)*b.direction>16000;if(b.kind==PAD_BIND_JOYSTICK_BUTTON)return b.control>=0&&b.control<p.buttons&&s.JoystickGetButton(p.joystick,b.control);if(b.kind==PAD_BIND_JOYSTICK_AXIS)return b.control>=0&&b.control<p.axes&&s.JoystickGetAxis(p.joystick,b.control)*b.direction>16000;if(b.kind==PAD_BIND_JOYSTICK_HAT)return b.control>=0&&b.control<p.hats&&(s.JoystickGetHat(p.joystick,b.control)&b.direction);return false;}
+    bool down(int p,int i){if(!focused||!connected[p])return false;auto b=binds[p][i];int n=0;auto k=s.GetKeyboardState(&n);bool key=b.key>0&&b.key<n&&k[b.key];if(assigned[p]>=0)return padDown(p,b.pad)||(i>=7&&key);return key;}
+    uint16_t inputs(){uint16_t mask=0;for(int p=0;p<2;++p){for(int i=0;i<6;++i)if(down(p,i))mask|=1u<<(p?i+7:i);}if(down(0,6))mask|=1u<<6;return mask;}
+    void setInputs(uint16_t mask){for(int i=0;i<13;++i)ciphersms_set_button(c(),i,(mask>>i)&1);for(int p=0;p<2;++p){if(!connected[p])continue;if(devices[p]==1){uint32_t a,b;ciphersms_framebuffer(c(),&a,&b);bool inside=pointInRect(mx,my,gameRect);ciphersms_set_light_phaser_aim(c(),p,inside?(mx-gameRect.x)*a/std::max(1,gameRect.w):-1,inside?(my-gameRect.y)*b/std::max(1,gameRect.h):-1,mouseHeld&&inside);}if(devices[p]==2)ciphersms_set_paddle_position(c(),p,std::clamp((mx-gameRect.x)*255/std::max(1,gameRect.w),0,255));if(devices[p]>=3)ciphersms_move_sports_pad(c(),p,std::clamp(dx,-127,127),std::clamp(dy,-127,127));}dx=dy=0;}
+    void setFullscreen(int m){if(displayMode==m)m=0;if((displayMode==0)!=(m==0)&&s.SetWindowFullscreen(win,m?SDL_WINDOW_FULLSCREEN_DESKTOP:0)!=0){toast("FULLSCREEN FAILED");return;}displayMode=m;menu=submenu=-1;showMenus=!m;resetClock();dirty=true;}
+    void saveState(){if(!loaded()||romId.empty()||tas){toast("LOAD GAME AND STOP TAS FIRST");return;}auto p=root/"SaveState"/(romId+"-slot"+std::to_string(slot)+".state");auto b=snapshot(c());toast(!b.empty()&&atomicWrite(p,b)?"STATE SAVED - SLOT "+std::to_string(slot):"STATE SAVE FAILED");}
+    void loadState(){if(!loaded()||romId.empty()||tas){toast("LOAD GAME AND STOP TAS FIRST");return;}std::string e;auto p=root/"SaveState"/(romId+"-slot"+std::to_string(slot)+".state");if(!restore(c(),read(p),e)){toast(e);return;}barrier();applyCheats();paused=false;ciphersms_set_paused(c(),0);toast("STATE LOADED - SLOT "+std::to_string(slot));}
+    void screenshot(){uint32_t a,b;auto p=ciphersms_framebuffer(c(),&a,&b);if(!loaded()){toast("LOAD A GAME FIRST");return;}auto file=uniquePath("Screenshots",".png");toast(writePng(file.string(),p,a,b)?"SCREENSHOT SAVED":"SCREENSHOT FAILED");}
+    void startRecord(){if(!loaded()||tas||avi.isOpen()){toast("VIDEO REQUIRES GAME AND IDLE TAS");return;}uint32_t a,b;ciphersms_framebuffer(c(),&a,&b);recordHeight=b;recordFrames=0;recordStarted=s.GetTicks();recordingPath=uniquePath("Videos",".avi");if(!avi.open(recordingPath.string(),a,b,FramePacer::denominator(pal()),44100,228*(pal()?313:262))){toast("VIDEO OPEN FAILED");return;}clearHistory();if(recordToast)toast("RECORDING VIDEO");}
+    void startMovie(){if(!loaded()||romId.empty()||cheatsEnabled||devices[0]||devices[1]||tas||avi.isOpen()||ciphersms_get_audio_mask(c())!=31){toast("TAS REQUIRES GAME, STANDARD PADS, ALL CHANNELS, CHEATS OFF");return;}if(resetBeforeMovie){saveSram();ciphersms_reset(c());}movie={snapshot(c()),{}};if(movie.start.empty()){toast("TAS SNAPSHOT FAILED");return;}tas=1;paused=false;movieCursor=0;clearHistory();resetClock();toast("TAS RECORDING");}
+    void hardware(int command){barrier();saveSram();if(command==NTSC||command==PAL){autoRegion=false;ciphersms_set_video_standard(c(),command==PAL);}else if(command==AutoRegion){autoRegion=!autoRegion;if(autoRegion&&!romPath.empty()){auto t=lowerText(display);ciphersms_set_video_standard(c(),t.find("(europe)")!=std::string::npos);ciphersms_set_region(c(),t.find("(japan)")!=std::string::npos);}}else if(command==SMS1||command==SMS2)ciphersms_set_vdp_model(c(),command==SMS2);else if(command==Export||command==Japan){autoRegion=false;ciphersms_set_region(c(),command==Japan);}else if(command>=FMOff&&command<=FMMarkIII)ciphersms_set_fm_mode(c(),command-FMOff);else if(command>=Mapper0&&command<=MapperAuto){mapper=command==MapperAuto?-1:command-Mapper0;ciphersms_set_mapper(c(),mapper);}reapplyDevices();paused=false;saveConfig();toast("HARDWARE CONFIGURATION UPDATED");}
+    void dispatch(int cmd){if(cmd>=GroupSpeed&&cmd<=GroupP2){submenu=cmd;dirty=true;return;}menu=submenu=-1;dirty=true;if(cmd>=Audio1&&cmd<=AudioFM){if(tas){toast("STOP TAS FIRST");return;}ciphersms_set_audio_mask(c(),ciphersms_get_audio_mask(c())^(1u<<(cmd-Audio1)));clearAudio();clearHistory();saveConfig();return;}if((cmd>=NTSC&&cmd<=FMMarkIII)||(cmd>=Mapper0&&cmd<=MapperAuto)){hardware(cmd);return;}if(cmd>=Slot1&&cmd<=Slot5){slot=cmd-Slot1+1;saveConfig();return;}switch(cmd){case Open:openBrowser(RomFile);break;case Bios:openBrowser(BiosFile);break;case Card:openBrowser(CardFile);break;case Expansion:openBrowser(ExpansionFile);break;case EjectCard:case EjectExpansion:barrier();ciphersms_eject_media(c(),cmd==EjectCard?0:1);break;case Reset:barrier();saveSram();ciphersms_reset(c());paused=false;reapplyDevices();toast("SYSTEM RESET");break;case Quit:running=false;break;case Input:setPanel(Controller);break;case Hardware:setPanel(Settings);break;case About:setPanel(Info);break;case Window:setFullscreen(0);break;case Full:setFullscreen(1);break;case Stretch:setFullscreen(2);break;case Pause:paused=!paused;resetClock();break;case Mute:muted=!muted;clearAudio();saveConfig();break;case Save:saveState();break;case Load:loadState();break;case NextSlot:slot=slot%5+1;saveConfig();toast("SLOT "+std::to_string(slot));break;case Shot:screenshot();break;case Record:startRecord();break;case StopRec:stopCapture();break;case RecordTimer:recordTimer=!recordTimer;saveConfig();break;case RecordToast:recordToast=!recordToast;saveConfig();break;case CustomAVI:openBrowser(FolderFile);break;case DefaultAVI:aviDirectory.clear();toast(saveConfig()?"DEFAULT AVI FOLDER":"OUTPUT SETTINGS SAVE FAILED");break;case Speed100:case Speed50:case Speed25:speed=cmd==Speed100?100:cmd==Speed50?50:25;resetClock();break;case RewindToggle:rewindEnabled=!rewindEnabled;clearHistory();saveConfig();break;case Port1:case Port2:if(tas){toast("STOP TAS FIRST");break;}clearHistory();connected[cmd-Port1]=!connected[cmd-Port1];reapplyDevices();if(!tas)ciphersms_clear_inputs(c());saveConfig();break;case Dev1:case Dev2:barrier();devices[cmd-Dev1]=(devices[cmd-Dev1]+1)%5;reapplyDevices();saveConfig();break;case TasStart:startMovie();break;case TasStop:case TasStopPlay:stopMovie();break;case TasPlay:if(!loaded()||tas||cheatsEnabled||devices[0]||devices[1]||ciphersms_get_audio_mask(c())!=31)toast("TAS REQUIRES GAME, STANDARD PADS, ALL CHANNELS, CHEATS OFF");else openBrowser(MovieFile);break;case TasReset:resetBeforeMovie=!resetBeforeMovie;break;case Cheats:if(!romId.empty()&&!tas){setPanel(CheatPanel);field[0].clear();}else toast("LOAD ROM AND STOP TAS FIRST");break;case Genie:setPanel(GeniePanel);for(auto& f:field)f.clear();break;case EnableCheats:if(tas){toast("STOP TAS FIRST");break;}cheatsEnabled=!cheatsEnabled;applyCheats();clearHistory();break;case Back:setPanel(Game);break;case ResetBindings:defaults(working);captureIndex=-1;break;case Unassign:if(captureIndex>=0){if(capturePad)working[capturePort][captureIndex].pad={};else working[capturePort][captureIndex].key=0;captureIndex=-1;}break;case SaveBindings:binds=working;toast(saveConfig()?"BINDINGS SAVED":"BINDING SAVE FAILED");break;case CheatAddGG:case CheatAddPAR:{Cheat x;if(codes.size()>=256||!(cmd==CheatAddGG?decodeGG(field[0],x):decodePAR(field[0],x))){toast("INVALID OR UNSUPPORTED CODE");break;}std::string t=field[0];t.erase(std::remove(t.begin(),t.end(),' '),t.end());codes.push_back({t,x,true});field[0].clear();applyCheats();saveCodes();clearHistory();break;}case CheatUpdate:if(selectedCheat>=0&&selectedCheat<int(codes.size())){auto& old=codes[selectedCheat];Cheat x;if(!(old.code.ram?decodePAR(field[0],x):decodeGG(field[0],x))){toast("INVALID CODE");break;}auto t=field[0];t.erase(std::remove(t.begin(),t.end(),' '),t.end());old={t,x,old.enabled};applyCheats();saveCodes();clearHistory();toast("CODE UPDATED");}break;case CheatRemove:if(selectedCheat>=0&&selectedCheat<int(codes.size())){codes.erase(codes.begin()+selectedCheat);selectedCheat=-1;applyCheats();saveCodes();clearHistory();}break;case CheatToggle:if(selectedCheat>=0&&selectedCheat<int(codes.size())){codes[selectedCheat].enabled=!codes[selectedCheat].enabled;applyCheats();saveCodes();clearHistory();}break;case GGDecode:{Cheat x;if(!decodeGG(field[0],x)){toast("INVALID GAME GENIE CODE");break;}field[1]=hex(x.address,4);field[2]=hex(x.value,2);field[3]=x.compare<0?"":hex(x.compare,2);break;}case GGEncode:{unsigned a,v,r=0;if(!hexNumber(field[1],a)||a>=0xc000||!hexNumber(field[2],v)||v>255||(!field[3].empty()&&(!hexNumber(field[3],r)||r>255))){toast("INVALID ADDRESS OR BYTE");break;}field[0]=encodeGG({false,uint16_t(a),uint8_t(v),field[3].empty()?-1:int(r)});break;}case GGUse:{Cheat x;if(romId.empty()||tas||codes.size()>=256||!decodeGG(field[0],x)){toast("LOAD ROM AND ENTER VALID CODE");break;}codes.push_back({field[0],x,true});applyCheats();saveCodes();clearHistory();toast("CODE ADDED");break;}case GGClear:for(auto& f:field)f.clear();break;default:break;}}
+    void buildMenus(){
+        menus={
+            {"File",{{Open,"Load Rom"},{Reset,"Reset"},{Bios,"Load SMS BIOS"},{Card,"Load Card"},{Expansion,"Load Expansion"},{EjectCard,"Eject Card"},{EjectExpansion,"Eject Expansion"},{Quit,"Quit"}}},
+            {"Input",{{GroupP1,"Port 1"},{GroupP2,"Port 2"}}},
+            {"Configure",{{Input,"Controller Input"},{Hardware,"SMS Hardware"},{Full,"Full Screen"},{Stretch,"Full Screen (Stretched)"},{Window,"Windowed"},{GroupSpeed,"Emulator Speed"},{RewindToggle,"Enable Rewind"}}},
+            {"System",{{Pause,"Pause Emulation"},{Save,"Save State"},{Load,"Load State"},{GroupSlot,"Save State Slot"}}},
+            {"Record",{{Record,"Record"},{Shot,"Screenshot"},{StopRec,"Stop Recording"},{RecordToast,"Record With Toast"},{RecordTimer,"Record With Timer"},{CustomAVI,"Configure Output Location"},{DefaultAVI,"Set Default Output Location"}}},
+            {"Audio",{{Mute,"Mute"},{GroupAudio,"PSG / FM Audio"}}},
+            {"TAS",{{TasStart,"Record Inputs"},{TasStop,"Stop Recording Inputs"},{TasPlay,"View Recorded Inputs"},{TasStopPlay,"Stop Viewing Inputs"},{TasReset,"Reset Before Input Recording"}}},
+            {"Cheats",{{Cheats,"Configure Cheat Codes"},{Genie,"Game Genie Encoder/Decoder"},{EnableCheats,"Enable Cheats"}}},
+            {"Help",{{About,"About"}}}};
+    }
+    std::vector<std::pair<int,std::string>> subItems(int id){
+        switch(id){case GroupSpeed:return {{Speed100,"100%"},{Speed50,"50%"},{Speed25,"25%"}};
+        case GroupSlot:return {{Slot1,"1"},{Slot2,"2"},{Slot3,"3"},{Slot4,"4"},{Slot5,"5"}};
+        case GroupAudio:return {{Audio1,"PSG Tone 1"},{Audio2,"PSG Tone 2"},{Audio3,"PSG Tone 3"},{AudioNoise,"PSG Noise"},{AudioFM,"FM Output"}};
+        case GroupP1:return {{Port1,"Connected"},{Dev1,"Device: "+deviceName(0)}};
+        case GroupP2:return {{Port2,"Connected"},{Dev2,"Device: "+deviceName(1)}};
+        default:return {};}
+    }
+    bool checked(int cmd){if(cmd>=Audio1&&cmd<=AudioFM)return (ciphersms_get_audio_mask(c())>>(cmd-Audio1))&1;switch(cmd){case Full:return displayMode==1;case Stretch:return displayMode==2;case Window:return !displayMode;case Pause:return paused;case Mute:return muted;case RecordToast:return recordToast;case RecordTimer:return recordTimer;case DefaultAVI:return aviDirectory.empty();case RewindToggle:return rewindEnabled;case TasReset:return resetBeforeMovie;case EnableCheats:return cheatsEnabled;case Port1:return connected[0];case Port2:return connected[1];case Speed100:return speed==100;case Speed50:return speed==50;case Speed25:return speed==25;case AutoRegion:return autoRegion;case NTSC:return !pal();case PAL:return pal();case SMS1:return ciphersms_get_vdp_model(c())==0;case SMS2:return ciphersms_get_vdp_model(c())==1;case Export:return ciphersms_get_region(c())==0;case Japan:return ciphersms_get_region(c())==1;default:if(cmd>=FMOff&&cmd<=FMMarkIII)return ciphersms_get_fm_mode(c())==cmd-FMOff;if(cmd>=Mapper0&&cmd<=MapperAuto)return mapper==(cmd==MapperAuto?-1:cmd-Mapper0);if(cmd>=Slot1&&cmd<=Slot5)return slot==cmd-Slot1+1;return false;}}
+    void txt(int x,int y,std::string t,int scale=2,int r=232,int g=239,int b=245,int maxW=0){if(maxW>0&&int(t.size())*6*scale>maxW){int n=std::max(0,maxW/(6*scale));t=t.substr(0,n);}drawText(s,ren,x,y,t,scale,r,g,b);}
+    void box(SDL_Rect r,int red=12,int g=20,int b=32){drawPanel(s,ren,r,red,g,b);}
+    void button(SDL_Rect r,std::string t,int id){drawButton(s,ren,r,t,pointInRect(mx,my,r));hits.push_back({r,id});}
+    void toggleButton(SDL_Rect r,const std::string& t,int id,bool on){
+        drawButton(s,ren,r,"",pointInRect(mx,my,r));hits.push_back({r,id});
+        int scale=textWidth(t,2)<=r.w-56?2:1;
+        txt(r.x+10,r.y+(r.h-7*scale)/2,t,scale,238,244,250,r.w-56);
+        if(on)txt(r.x+r.w-46,r.y+(r.h-14)/2,"[X]",2,238,244,250);
+    }
+    void fieldBox(int i,SDL_Rect r,const std::string& title){drawTextBox(s,ren,r,title,field[i],activeField==i);hits.push_back({r,2000+i});}
+    void heading(const std::string& t,const std::string& sub){box({0,Bar,w,h-Bar-Status},9,15,24);txt(24,Bar+18,t,3,102,196,255);txt(24,Bar+52,sub,2,180,207,228,w-48);}
+    void bottom(const std::vector<std::pair<int,std::string>>& b){int bw=(w-40-int(b.size()-1)*10)/int(b.size());for(size_t i=0;i<b.size();++i)button({20+int(i)*(bw+10),h-Status-50,bw,34},b[i].second,b[i].first);}
+    void drawInput(){heading("CONTROLLER INPUT","SELECT KEY OR PAD CELL TO REMAP. ESC CANCELS CAPTURE.");int cw=(w-60)/2;for(int p=0;p<2;++p){int x=20+p*(cw+20);box({x,115,cw,h-Status-175},13,24,37);txt(x+12,126,"PORT "+std::to_string(p+1)+(connected[p]?"  PLUGGED":"  UNPLUGGED"),2,118,239,146);std::string name=assigned[p]<0?"KEYBOARD":pads[assigned[p]].name;button({x+10,147,cw-20,26},"DEVICE: "+name,3000+p);int rh=std::min(29,(h-Status-235)/Actions);for(int i=0;i<Actions;++i){int y=183+i*rh;if(p==1&&i==6)continue;int keyX=x+cw*42/100,keyW=cw*24/100,padX=keyX+keyW+5,padW=x+cw-10-padX;txt(x+10,y+5,actionNames[i],textWidth(actionNames[i],2)<keyX-x-14?2:1,down(p,i)?118:180,down(p,i)?239:207,228,keyX-x-14);auto& b=working[p][i];button({keyX,y,keyW,rh-2},capturePort==p&&captureIndex==i&&!capturePad?"PRESS KEY":scancodeName(b.key),4000+p*100+i*2);button({padX,y,padW,rh-2},capturePort==p&&captureIndex==i&&capturePad?"PRESS PAD":padBindingName(b.pad),4001+p*100+i*2);}}bottom({{ResetBindings,"RESET DEFAULTS"},{Unassign,"UNASSIGN"},{SaveBindings,"SAVE"},{Back,"RETURN"}});}
+    void drawSettings(){heading("SMS HARDWARE","HARDWARE CHANGES RESET EMULATION. SELECT THE REQUIRED PROFILE.");int cw=(w-60)/3;std::vector<std::vector<std::pair<int,std::string>>> cols={{{AutoRegion,"AUTO REGION BY FILENAME"},{NTSC,"NTSC"},{PAL,"PAL"},{SMS1,"MASTER SYSTEM I"},{SMS2,"MASTER SYSTEM II"},{Export,"EXPORT I/O"},{Japan,"JAPAN I/O"},{FMOff,"PSG ONLY"},{FMJapan,"JAPANESE YM2413"},{FMMarkIII,"MARK III FM UNIT"}},{{MapperAuto,"AUTO MAPPER"},{Mapper0,"SEGA"},{Mapper1,"CODEMASTERS"},{Mapper2,"KOREAN"},{Mapper3,"MSX"},{Mapper4,"NEMESIS"},{Mapper5,"FOUR PAK"},{Mapper6,"JANGGUN"},{Mapper7,"LINEAR"}},{{Dev1,"PORT 1: "+deviceName(0)},{Dev2,"PORT 2: "+deviceName(1)},{Slot1,"STATE SLOT 1"},{Slot2,"STATE SLOT 2"},{Slot3,"STATE SLOT 3"},{Slot4,"STATE SLOT 4"},{Slot5,"STATE SLOT 5"}}};for(int i=0;i<3;++i){int x=15+i*(cw+15);for(size_t j=0;j<cols[i].size();++j){auto a=cols[i][j];toggleButton({x,115+int(j)*35,cw,31},a.second,a.first,checked(a.first));}}bottom({{Back,"RETURN"}});}
+    std::string deviceName(int p){const char* n[]={"PAD","LIGHT PHASER","PADDLE","SPORTS REL","SPORTS ABS"};return n[devices[p]];}
+    void drawCheats(){heading("SMS CHEATS","GAME GENIE ROM PATCHES AND PRO ACTION REPLAY RAM WRITES");fieldBox(0,{28,135,w-56,38},"CODE");button({28,184,(w-66)/2,32},"ADD GAME GENIE",CheatAddGG);button({38+(w-66)/2,184,(w-66)/2,32},"ADD PRO ACTION REPLAY",CheatAddPAR);int visible=std::max(1,(h-Status-320)/28);int offset=std::clamp(scroll,0,std::max(0,int(codes.size())-visible));for(int i=0;i<visible&&i+offset<int(codes.size());++i){int n=i+offset;auto& x=codes[n];toggleButton({28,230+i*28,w-56,26},std::string(n==selectedCheat?"> ":"  ")+(x.code.ram?"PAR  ":"GG   ")+x.text,5000+n,x.enabled);}bottom({{CheatUpdate,"UPDATE"},{CheatToggle,"TOGGLE"},{CheatRemove,"REMOVE"},{EnableCheats,cheatsEnabled?"DISABLE ALL":"ENABLE ALL"},{Genie,"ENCODER"},{Back,"RETURN"}});}
+    void drawGenie(){heading("GAME GENIE ENCODER / DECODER","SMS / GAME GEAR 6 OR 9 HEX DIGIT CODE. COMPARE BYTE OPTIONAL.");const char* n[]={"GAME GENIE CODE","CPU ADDRESS (0000-BFFF)","REPLACEMENT BYTE (00-FF)","COMPARE BYTE (OPTIONAL)"};for(int i=0;i<4;++i)fieldBox(i,{60,150+i*83,w-120,40},n[i]);bottom({{GGDecode,"DECODE"},{GGEncode,"ENCODE"},{GGClear,"CLEAR"},{GGUse,"USE IN CHEATS"},{Back,"RETURN"}});}
+    void drawAbout(){heading("ABOUT CIPHERSMS","");int pw=std::min(820,w-40),ph=std::min(360,h-Bar-Status-60);SDL_Rect p={(w-pw)/2,(h-ph)/2,pw,ph};box(p,12,22,34);int size=std::min(ph-32,pw/2-20);if(logo){int a=sms_logo::width,b=sms_logo::height;double f=std::min(double(size)/a,double(size)/b);SDL_Rect im={p.x+18,p.y+(ph-int(b*f))/2,int(a*f),int(b*f)};s.RenderCopy(ren,logo,nullptr,&im);}int x=p.x+size+36;txt(x,p.y+55,"CIPHERSMS",3,220,188,255);txt(x,p.y+115,"HODGKINSSTUDIOS",2);txt(x,p.y+164,"SEGA MASTER SYSTEM",2,190,213,229);txt(x,p.y+202,"VERSION 0.3.0",2,255,204,120);txt(x,p.y+242,"UBUNTU / LINUX - MIT",2,174,194,214);bottom({{Back,"RETURN"}});}
+    void render(){s.GetWindowSize(win,&w,&h);int rw,rh;s.GetRendererOutputSize(ren,&rw,&rh);if(rw!=w||rh!=h){/* window uses non-HiDPI logical dimensions by design */}hits.clear();s.SetRenderDrawColor(ren,10,14,22,255);s.RenderClear(ren);if(loaded()){uint32_t a,b;auto p=ciphersms_framebuffer(c(),&a,&b);if(texHeight!=int(b)){if(tex)s.DestroyTexture(tex);tex=s.CreateTexture(ren,SDL_PIXELFORMAT_ARGB8888,SDL_TEXTUREACCESS_STREAMING,a,b);texHeight=b;}if(tex){s.UpdateTexture(tex,nullptr,p,a*4);int top=displayMode?0:Bar,hh=displayMode?h:h-Bar-Status;double sc=std::min(double(w)/a,double(hh)/b);if(sc>=1)sc=std::floor(sc);gameRect=displayMode==2?SDL_Rect{0,top,w,hh}:SDL_Rect{(w-int(a*sc))/2,top+(hh-int(b*sc))/2,int(a*sc),int(b*sc)};s.RenderCopy(ren,tex,nullptr,&gameRect);}}else{txt(std::max(20,(w-textWidth("CIPHERSMS FOR UBUNTU",4))/2),h/2-45,"CIPHERSMS FOR UBUNTU",4,100,190,255);txt(std::max(20,(w-textWidth("USE FILE > LOAD ROM",3))/2),h/2+25,"USE FILE > LOAD ROM",3);}
+        if(panel==Controller)drawInput();else if(panel==Settings)drawSettings();else if(panel==CheatPanel)drawCheats();else if(panel==GeniePanel)drawGenie();else if(panel==Info)drawAbout();
+        if(!displayMode||panel!=Game){box({0,h-Status,w,Status},7,13,21);std::string st=display+"  SLOT "+std::to_string(slot)+"  "+(pal()?"PAL":"NTSC")+"  "+std::to_string(lastSpeed)+"%"+(muted?"  MUTED":"")+(paused?"  PAUSED":"")+(wasRewind?"  REWIND":"")+(cheatsEnabled?"  CHEATS":"")+(tas?"  TAS "+std::to_string(movieCursor):"");txt(10,h-Status+9,st,2,225,235,245,w-20);}
+        if(avi.isOpen()&&(recordTimer||recordToast)){txt(15,Bar+10,recordTimer?"REC "+std::to_string((s.GetTicks()-recordStarted)/1000)+" SEC":"REC",2,255,110,100);}
+        if(noticeUntil&&Sint32(noticeUntil-s.GetTicks())>0){int tw=std::min(w-16,textWidth(notice,2)+30);SDL_Rect r={(w-tw)/2,panel==Game?h-(displayMode?58:Status+58):Bar+65,tw,42};s.SetRenderDrawColor(ren,4,8,14,240);s.RenderFillRect(ren,&r);s.SetRenderDrawColor(ren,255,205,70,255);s.RenderDrawRect(ren,&r);txt(r.x+15,r.y+13,notice,2,255,235,150,r.w-30);}
+        menuHitStart=hits.size();if(!displayMode||panel!=Game||showMenus||menu>=0){box({0,0,w,Bar},15,25,38);int x=8;for(size_t i=0;i<menus.size();++i){int ww=textWidth(menus[i].title,2)+28;SDL_Rect r={x,3,ww,Bar-6};if(menu==int(i)||pointInRect(mx,my,r)){s.SetRenderDrawColor(ren,34,76,112,255);s.RenderFillRect(ren,&r);}txt(x+12,12,menus[i].title,2);hits.push_back({r,6000+int(i)});if(menu==int(i)){/* dropdown drawn last below */}x+=ww;}if(menu>=0){int xx=8;for(int i=0;i<menu;++i)xx+=textWidth(menus[i].title,2)+28;auto& m=menus[menu];int ww=374;for(const auto& item:m.items)ww=std::max(ww,textWidth(item.second,2)+64);ww=std::min(ww,w);xx=std::clamp(xx,0,w-ww);box({xx,Bar,ww,int(m.items.size())*Item},18,30,45);for(size_t j=0;j<m.items.size();++j){SDL_Rect r={xx,Bar+int(j)*Item,ww,Item};if(pointInRect(mx,my,r)){s.SetRenderDrawColor(ren,45,91,132,255);s.RenderFillRect(ren,&r);}int id=m.items[j].first;bool group=id>=GroupSpeed&&id<=GroupP2;
+                    txt(r.x+10,r.y+9,m.items[j].second,2,232,239,245,ww-60);if(group)txt(r.x+ww-20,r.y+9,">",2);else if(checked(id))txt(r.x+ww-46,r.y+9,"[X]",2);hits.push_back({r,id});
+                    if(group&&submenu==id){auto sub=subItems(id);int sw=245;for(const auto& entry:sub)sw=std::max(sw,textWidth(entry.second,2)+64);int sx=xx+ww;if(sx+sw>w)sx=std::max(0,xx-sw);int sy=std::min(r.y,h-int(sub.size())*Item);box({sx,sy,sw,int(sub.size())*Item},18,30,45);for(size_t k=0;k<sub.size();++k){SDL_Rect sr={sx,sy+int(k)*Item,sw,Item};if(pointInRect(mx,my,sr)){s.SetRenderDrawColor(ren,45,91,132,255);s.RenderFillRect(ren,&sr);}txt(sr.x+10,sr.y+9,sub[k].second,2,232,239,245,sw-60);if(checked(sub[k].first))txt(sr.x+sw-46,sr.y+9,"[X]",2);hits.push_back({sr,sub[k].first});}}
+}}}
+        if(!uiCapture.empty()){captureUi(uiCapture);uiCapture.clear();}s.RenderPresent(ren);dirty=false;
+    }
+    void click(int /*count*/){for(auto it=hits.rbegin();it!=hits.rend();++it)if((menu<0||size_t(std::distance(it,hits.rend())-1)>=menuHitStart)&&pointInRect(mx,my,it->r)){int id=it->action;if(id>=6000){menu=menu==id-6000?-1:id-6000;submenu=-1;clearAudio();}else if(id>=5000){selectedCheat=id-5000;field[0]=codes[selectedCheat].text;}else if(id>=4000){int q=id-4000;capturePort=q/100;captureIndex=(q%100)/2;capturePad=q%2;}else if(id>=3000){int p=id-3000;do{assigned[p]++;if(assigned[p]>=int(pads.size()))assigned[p]=-1;}while(assigned[p]>=0&&assigned[p]==assigned[1-p]);if(!tas)ciphersms_clear_inputs(c());}else if(id>=2000){activeField=id-2000;s.StartTextInput();}else dispatch(id);dirty=true;return;}if(menu>=0){menu=submenu=-1;resetClock();dirty=true;}else if(panel==Game)mouseHeld=true;}
+    void captureBinding(PadBinding b,int instance){if(panel!=Controller||captureIndex<0||!capturePad)return;for(size_t i=0;i<pads.size();++i)if(pads[i].instanceId==instance){if(assigned[1-capturePort]==int(i))assigned[1-capturePort]=-1;assigned[capturePort]=i;working[capturePort][captureIndex].pad=b;captureIndex=-1;dirty=true;return;}}
+    void events(){SDL_Event e;while(s.PollEvent(&e)){switch(e.type){case SDL_QUIT:running=false;break;case SDL_WINDOWEVENT:if(e.window.event==SDL_WINDOWEVENT_FOCUS_LOST){focused=false;mouseHeld=false;if(!tas)ciphersms_clear_inputs(c());clearAudio();}if(e.window.event==SDL_WINDOWEVENT_FOCUS_GAINED){focused=true;resetClock();}if(e.window.event==SDL_WINDOWEVENT_CLOSE)running=false;dirty=true;break;case SDL_MOUSEMOTION:mx=e.motion.x;my=e.motion.y;dx+=e.motion.xrel;dy+=e.motion.yrel;showMenus=my<Bar||(menu>=0);dirty=true;break;case SDL_MOUSEBUTTONDOWN:if(e.button.button==SDL_BUTTON_LEFT){mx=e.button.x;my=e.button.y;click(e.button.clicks);}break;case SDL_MOUSEBUTTONUP:mouseHeld=false;break;case SDL_MOUSEWHEEL:scroll=std::max(0,scroll-e.wheel.y*3);dirty=true;break;case SDL_DROPFILE:if(e.drop.file){loadRom(e.drop.file);s.Free(e.drop.file);}break;case SDL_CONTROLLERDEVICEADDED:case SDL_CONTROLLERDEVICEREMOVED:case SDL_JOYDEVICEADDED:case SDL_JOYDEVICEREMOVED:refreshPads();break;case SDL_CONTROLLERBUTTONDOWN:captureBinding({PAD_BIND_GAMEPAD_BUTTON,e.cbutton.button,0},e.cbutton.which);break;case SDL_CONTROLLERAXISMOTION:if(std::abs(e.caxis.value)>20000)captureBinding({PAD_BIND_GAMEPAD_AXIS,e.caxis.axis,e.caxis.value<0?-1:1},e.caxis.which);break;case SDL_JOYBUTTONDOWN:{bool mapped=false;for(auto& p:pads)if(p.instanceId==e.jbutton.which)mapped=p.mapped;if(!mapped)captureBinding({PAD_BIND_JOYSTICK_BUTTON,e.jbutton.button,0},e.jbutton.which);break;}case SDL_JOYAXISMOTION:{bool mapped=false;for(auto& p:pads)if(p.instanceId==e.jaxis.which)mapped=p.mapped;if(!mapped&&std::abs(e.jaxis.value)>20000)captureBinding({PAD_BIND_JOYSTICK_AXIS,e.jaxis.axis,e.jaxis.value<0?-1:1},e.jaxis.which);break;}case SDL_JOYHATMOTION:if(e.jhat.value)captureBinding({PAD_BIND_JOYSTICK_HAT,e.jhat.hat,e.jhat.value},e.jhat.which);break;case SDL_TEXTINPUT:if(activeField>=0&&field[activeField].size()<4096){field[activeField]+=e.text.text;dirty=true;}break;case SDL_KEYDOWN:if(!e.key.repeat||activeField>=0)key(e.key.keysym.scancode,e.key.keysym.mod);break;default:break;}}}
+    void key(int k,int mod){dirty=true;if(k==SDL_SCANCODE_ESCAPE){if(captureIndex>=0){captureIndex=-1;return;}if(activeField>=0){activeField=-1;s.StopTextInput();return;}if(menu>=0){menu=submenu=-1;resetClock();return;}if(panel!=Game){setPanel(Game);return;}setFullscreen((displayMode+1)%3);return;}if(captureIndex>=0&&!capturePad){working[capturePort][captureIndex].key=k;captureIndex=-1;return;}if(activeField>=0){if((mod&KMOD_CTRL)&&k==SDL_SCANCODE_A){field[activeField].clear();return;}if(k==SDL_SCANCODE_BACKSPACE&&!field[activeField].empty())field[activeField].pop_back();if(k==SDL_SCANCODE_RETURN){activeField=-1;s.StopTextInput();}return;}if(panel!=Game)return;if((mod&KMOD_CTRL)&&k==SDL_SCANCODE_O){openBrowser(RomFile);return;}if(k==SDL_SCANCODE_F11){setFullscreen(displayMode?0:1);return;}}
+    void drain(){pcm.clear();std::array<int16_t,2048> tmp{};while(ciphersms_audio_available(c())){auto n=ciphersms_read_audio(c(),tmp.data(),tmp.size());if(!n)break;pcm.insert(pcm.end(),tmp.begin(),tmp.begin()+n);}}
+    void queuePcm(const std::vector<int16_t>& b,int rate){if(!audio||muted||b.empty())return;auto queued=s.GetQueuedAudioSize(audio);audioMaxQueued=std::max<uint64_t>(audioMaxQueued,queued);if(queued>12000){audioDiscarded+=b.size()*2;return;}if(rate==100){s.QueueAudio(audio,b.data(),b.size()*2);return;}std::vector<int16_t> out;double step=rate/100.0;for(;audioPhase<b.size();audioPhase+=step){size_t i=size_t(audioPhase);double f=audioPhase-i;out.push_back(int16_t(b[i]*(1-f)+b[std::min(i+1,b.size()-1)]*f));}audioPhase-=b.size();if(!out.empty())s.QueueAudio(audio,out.data(),out.size()*2);}
+    void frame(){if(!loaded()||!focused||panel!=Game||menu>=0){resetClock();return;}int special[6]={Save,Load,NextSlot,Shot,Record,StopRec};for(int i=0;i<6;++i){bool v=down(0,7+i)||down(1,7+i);if(v&&!prevSpecial[i])dispatch(special[i]);prevSpecial[i]=v;}if(paused){resetClock();return;}bool rw=rewindEnabled&&!avi.isOpen()&&!devices[0]&&!devices[1]&&(down(0,13)||down(1,13));int rate=avi.isOpen()||tas?100:(down(0,14)||down(1,14))?150:speed;if(rate!=lastSpeed||rw!=wasRewind){clearAudio();fraction=0;lastSpeed=rate;wasRewind=rw;}if(rw){size_t cursor=0;if(history.pop(c(),cursor,pcm)){if(tas==1){movie.frames.resize(std::min(cursor,movie.frames.size()));movieCursor=movie.frames.size();}else if(tas==2)movieCursor=cursor;queuePcm(pcm,100);dirty=true;}return;}uint16_t mask=inputs();if(tas==2){if(movieCursor>=movie.frames.size()){stopMovie();paused=true;toast("TAS PLAYBACK COMPLETE");return;}mask=movie.frames[movieCursor++];}setInputs(mask);if(cheatsEnabled)for(auto& x:codes)if(x.enabled&&x.code.ram)ciphersms_write_memory(c(),x.code.address,x.code.value);if(!ciphersms_run_frame(c())){paused=true;toast("CPU EXECUTION STOPPED");return;}++frames;if(tas==1){movie.frames.push_back(mask);movieCursor=movie.frames.size();if(movieCursor>=1000000)stopMovie();}drain();queuePcm(pcm,rate);if(avi.isOpen()){uint32_t a,b;auto pixels=ciphersms_framebuffer(c(),&a,&b);if(int(b)!=recordHeight||!avi.healthy())stopCapture();else{avi.addFrame(pixels);avi.addAudio(pcm.data(),pcm.size());++recordFrames;}}else if(rewindEnabled&&!devices[0]&&!devices[1])history.push(c(),pcm,movieCursor);if(frames%600==0&&!tas)saveSram();dirty=true;}
 public:
-    void start() {
-        if(!machine_) throw std::runtime_error("Could not allocate CipherSMS core");
-        if(ciphersms_abi_version()!=CIPHERSMS_ABI_VERSION) throw std::runtime_error("Core ABI mismatch");
-        active_=loadBindings();
-        if (SDL_Init(SDL_INIT_GAMECONTROLLER|SDL_INIT_JOYSTICK|SDL_INIT_EVENTS|SDL_INIT_AUDIO)!=0) {
-            // Keyboard functionality remains usable when SDL initialization fails.
-            g_warning("SDL gamepad unavailable: %s",SDL_GetError());
-        } else {
-            sdlReady_=true;
-            SDL_GameControllerEventState(SDL_ENABLE);
-            updateController();
-        }
-        if(sdlReady_){
-            SDL_AudioSpec requested{};
-            requested.freq=44100;requested.format=AUDIO_S16SYS;requested.channels=1;requested.samples=1024;
-            audioDevice_=SDL_OpenAudioDevice(nullptr,0,&requested,nullptr,0);
-            if(audioDevice_)SDL_PauseAudioDevice(audioDevice_,0);
-            else g_warning("Audio unavailable: %s",SDL_GetError());
-        }
-        window_=gtk_window_new(GTK_WINDOW_TOPLEVEL);
-        gtk_window_set_title(GTK_WINDOW(window_),"CipherSMS v0.2 — Sega Master System");
-        gtk_window_set_default_size(GTK_WINDOW(window_),880,680);
-        gtk_window_set_position(GTK_WINDOW(window_),GTK_WIN_POS_CENTER);
-        g_signal_connect(window_,"destroy",G_CALLBACK(gtk_main_quit),nullptr);
-        g_signal_connect(window_,"key-press-event",G_CALLBACK(keyPressed),this);
-        g_signal_connect(window_,"key-release-event",G_CALLBACK(keyReleased),this);
-
-        GtkWidget* vertical=gtk_box_new(GTK_ORIENTATION_VERTICAL,0);
-        gtk_container_add(GTK_CONTAINER(window_),vertical);
-        GtkWidget* menuBar=gtk_menu_bar_new();
-        gtk_box_pack_start(GTK_BOX(vertical),menuBar,FALSE,FALSE,0);
-        GtkWidget* fileRoot=gtk_menu_item_new_with_label("File");
-        GtkWidget* configRoot=gtk_menu_item_new_with_label("Config");
-        gtk_menu_shell_append(GTK_MENU_SHELL(menuBar),fileRoot);
-        gtk_menu_shell_append(GTK_MENU_SHELL(menuBar),configRoot);
-        GtkWidget* fileMenu=gtk_menu_new();
-        GtkWidget* configMenu=gtk_menu_new();
-        gtk_menu_item_set_submenu(GTK_MENU_ITEM(fileRoot),fileMenu);
-        gtk_menu_item_set_submenu(GTK_MENU_ITEM(configRoot),configMenu);
-        addMenu(fileMenu,"Load Sega Master System ROM",romSelected);
-        addMenu(fileMenu,"Load SMS BIOS",biosSelected);
-        addMenu(fileMenu,"Reset",resetSelected);
-        addMenu(fileMenu,"Exit",exitSelected);
-        addMenu(configMenu,"Input",inputSelected);
-        GtkWidget* fmRoot=gtk_menu_item_new_with_label("FM audio hardware (resets system)");
-        GtkWidget* fmMenu=gtk_menu_new();
-        gtk_menu_item_set_submenu(GTK_MENU_ITEM(fmRoot),fmMenu);
-        gtk_menu_shell_append(GTK_MENU_SHELL(configMenu),fmRoot);
-        addMenu(fmMenu,"Off (PSG only)",fmOffSelected);
-        addMenu(fmMenu,"Japanese Master System YM2413",fmJapaneseSelected);
-        addMenu(fmMenu,"Mark III FM Sound Unit",fmMarkIIISelected);
-
-        GtkWidget* screen=gtk_drawing_area_new();
-        screen_=screen;
-        gtk_widget_set_hexpand(screen,TRUE);
-        gtk_widget_set_vexpand(screen,TRUE);
-        gtk_box_pack_start(GTK_BOX(vertical),screen,TRUE,TRUE,0);
-        g_signal_connect(screen,"draw",G_CALLBACK(drawVideo),this);
-        gtk_widget_show_all(window_);
-        g_timeout_add(16,tick,this);
-    }
-    ~App() {
-        saveCurrentSram();
-        if (controller_) SDL_GameControllerClose(controller_);
-        if(audioDevice_)SDL_CloseAudioDevice(audioDevice_);
-        if (sdlReady_) SDL_Quit();
-    }
-private:
-    struct CoreDeleter{void operator()(ciphersms_handle* p)const{ciphersms_destroy(p);}};
-    std::unique_ptr<ciphersms_handle,CoreDeleter> machine_{ciphersms_create()};
-    GtkWidget* window_=nullptr;
-    GtkWidget* inputDialog_=nullptr;
-    SDL_GameController* controller_=nullptr;
-    SDL_AudioDeviceID audioDevice_=0;
-    fs::path loadedRom_;
-    GtkWidget* screen_=nullptr;
-    gint64 lastFrameUs_=0;
-    std::array<std::int16_t,2048> audioScratch_{};
-    bool sdlReady_=false;
-    Bindings active_=defaults();
-    Bindings working_=defaults();
-    std::array<GtkWidget*,Actions> keyButtons_{};
-    std::array<GtkWidget*,Actions> padButtons_{};
-    int captureAction_=-1;
-    bool captureGamepad_=false;
-
-    using Callback=void (*)(GtkMenuItem*,gpointer);
-    void addMenu(GtkWidget* menu,const char* label,Callback callback) {
-        GtkWidget* item=gtk_menu_item_new_with_label(label);
-        g_signal_connect(item,"activate",G_CALLBACK(callback),this);
-        gtk_menu_shell_append(GTK_MENU_SHELL(menu),item);
-    }
-    static gboolean drawVideo(GtkWidget* widget,cairo_t* cr,gpointer context) {
-        auto& app=*static_cast<App*>(context);
-        cairo_set_source_rgb(cr,0,0,0);
-        cairo_paint(cr);
-        uint32_t width=0,height=0;
-        const uint32_t* pixels=ciphersms_framebuffer(app.machine_.get(),&width,&height);
-        if(!pixels||!width||!height)return FALSE;
-        const int w=gtk_widget_get_allocated_width(widget);
-        const int h=gtk_widget_get_allocated_height(widget);
-        const double scale=std::min(double(w)/width,double(h)/height);
-        if(scale<=0)return FALSE;
-        const double left=(w-width*scale)*0.5,top=(h-height*scale)*0.5;
-        auto* image=cairo_image_surface_create_for_data(
-             reinterpret_cast<unsigned char*>(const_cast<uint32_t*>(pixels)),
-             CAIRO_FORMAT_ARGB32,int(width),int(height),int(width*4));
-        if(cairo_surface_status(image)==CAIRO_STATUS_SUCCESS){
-            cairo_save(cr);
-            cairo_translate(cr,left,top);
-            cairo_scale(cr,scale,scale);
-            cairo_set_source_surface(cr,image,0,0);
-            cairo_pattern_set_filter(cairo_get_source(cr),CAIRO_FILTER_NEAREST);
-            cairo_rectangle(cr,0,0,width,height);
-            cairo_fill(cr);
-            cairo_restore(cr);
-        }
-        cairo_surface_destroy(image);
-        return FALSE;
-    }
-    void errorDialog(const std::string& message) {
-        GtkWidget* d=gtk_message_dialog_new(GTK_WINDOW(window_),GTK_DIALOG_MODAL,
-              GTK_MESSAGE_ERROR,GTK_BUTTONS_CLOSE,"%s",message.c_str());
-        gtk_dialog_run(GTK_DIALOG(d));
-        gtk_widget_destroy(d);
-    }
-    static fs::path chooseFile(GtkWindow* parent,const char* title,bool rom) {
-        GtkFileChooserNative* native=gtk_file_chooser_native_new(title,parent,
-                GTK_FILE_CHOOSER_ACTION_OPEN,"Open","Cancel");
-        if (rom) {
-            GtkFileFilter* images=gtk_file_filter_new();
-            gtk_file_filter_set_name(images,"Master System ROMs (*.sms, *.bin, *.rom, *.zip)");
-            for (const char* ext:{"*.sms","*.SMS","*.bin","*.BIN","*.rom","*.ROM","*.zip","*.ZIP"})
-                gtk_file_filter_add_pattern(images,ext);
-            gtk_file_chooser_add_filter(GTK_FILE_CHOOSER(native),images);
-            GtkFileFilter* all=gtk_file_filter_new();
-            gtk_file_filter_set_name(all,"All files");
-            gtk_file_filter_add_pattern(all,"*");
-            gtk_file_chooser_add_filter(GTK_FILE_CHOOSER(native),all);
-        }
-        fs::path file;
-        if (gtk_native_dialog_run(GTK_NATIVE_DIALOG(native))==GTK_RESPONSE_ACCEPT) {
-            gchar* name=gtk_file_chooser_get_filename(GTK_FILE_CHOOSER(native));
-            if (name) { file=fs::u8path(name);g_free(name); }
-        }
-        g_object_unref(native);
-        return file;
-    }
-    static fs::path sramFileFor(const fs::path& rom){
-        // Storage is tied to ROM filename, not the original directory.
-        std::string filename=rom.filename().string();
-        for(char& c:filename)if(c=='/' || c=='\\' || c==':' || c=='?' || c=='*')c='_';
-        return fs::path(g_get_user_data_dir())/"HodgkinsStudios"/"CipherSMS"/"saves"/(filename+".sav");
-    }
-    void saveCurrentSram(){
-        if(loadedRom_.empty())return;
-        try{
-            std::vector<std::uint8_t> bytes(ciphersms_sram_size(machine_.get()));
-            if(bytes.empty() || ciphersms_copy_sram(machine_.get(),bytes.data(),bytes.size())!=bytes.size())return;
-            const auto dest=sramFileFor(loadedRom_);
-            fs::create_directories(dest.parent_path());
-            auto tmp=dest;tmp+=".tmp";
-            {std::ofstream out(tmp,std::ios::binary|std::ios::trunc);
-             if(!out)throw std::runtime_error("Unable to open SRAM save file");
-             out.write(reinterpret_cast<const char*>(bytes.data()),std::streamsize(bytes.size()));
-             if(!out)throw std::runtime_error("Unable to write SRAM save file");}
-            fs::rename(tmp,dest);
-        }catch(const std::exception& ex){g_warning("SRAM save failed: %s",ex.what());}
-    }
-    void loadCurrentSram(){
-        if(loadedRom_.empty())return;
-        try{
-            const auto file=sramFileFor(loadedRom_);
-            if(!fs::exists(file))return;
-            const auto sz=ciphersms_sram_size(machine_.get());
-            if(fs::file_size(file)!=sz){g_warning("Ignoring wrong-size SRAM file");return;}
-            std::vector<std::uint8_t> bytes(sz);
-            std::ifstream in(file,std::ios::binary);
-            if(!in.read(reinterpret_cast<char*>(bytes.data()),std::streamsize(sz)))throw std::runtime_error("Incomplete SRAM read");
-            if(!ciphersms_import_sram(machine_.get(),bytes.data(),bytes.size()))throw std::runtime_error("Core rejected SRAM");
-        }catch(const std::exception& ex){g_warning("SRAM restore failed: %s",ex.what());}
-    }
-    static void romSelected(GtkMenuItem*,gpointer data) {
-        auto& a=*static_cast<App*>(data);
-        auto file=chooseFile(GTK_WINDOW(a.window_),"Load Sega Master System ROM",true);
-        if (file.empty()) return;
-        char error[512]{};
-        a.saveCurrentSram();
-        if (!ciphersms_load_rom(a.machine_.get(),file.string().c_str(),error,sizeof(error))) a.errorDialog(std::string("Could not load ROM: ")+error);
-        else {
-            a.loadedRom_=file;
-            a.loadCurrentSram();
-            if(a.audioDevice_)SDL_ClearQueuedAudio(a.audioDevice_);
-            const std::string title="CipherSMS v0.2 — "+file.filename().string();
-            gtk_window_set_title(GTK_WINDOW(a.window_),title.c_str());
-        }
-    }
-    static void biosSelected(GtkMenuItem*,gpointer data) {
-        auto& a=*static_cast<App*>(data);
-        auto file=chooseFile(GTK_WINDOW(a.window_),"Load SMS BIOS",false);
-        if (file.empty()) return;
-        try {
-            char error[512]{};
-            auto validate=std::unique_ptr<ciphersms_handle,CoreDeleter>(ciphersms_create());
-            if (!validate || !ciphersms_load_bios(validate.get(),file.string().c_str(),error,sizeof(error))) { a.errorDialog(std::string("Invalid BIOS file: ")+error);return; }
-            const auto target=biosFile();
-            fs::create_directories(target.parent_path());
-            if (!fs::exists(target) || !fs::equivalent(file,target)) {
-                auto temporary=target;
-                temporary += ".tmp";
-                fs::copy_file(file,temporary,fs::copy_options::overwrite_existing);
-                fs::rename(temporary,target);
-            }
-            if (!ciphersms_load_bios(a.machine_.get(),target.string().c_str(),error,sizeof(error))) a.errorDialog(std::string("Could not load copied BIOS: ")+error);
-        } catch (const std::exception& ex) { a.errorDialog(std::string("BIOS import failed: ")+ex.what()); }
-    }
-    static void changeFmMode(gpointer data,int mode){
-        auto& a=*static_cast<App*>(data);a.saveCurrentSram();
-        if(!ciphersms_set_fm_mode(a.machine_.get(),mode)){a.errorDialog("Could not configure FM audio");return;}
-        if(a.audioDevice_)SDL_ClearQueuedAudio(a.audioDevice_);
-        if(a.screen_)gtk_widget_queue_draw(a.screen_);
-    }
-    static void fmOffSelected(GtkMenuItem*,gpointer data){changeFmMode(data,0);}
-    static void fmJapaneseSelected(GtkMenuItem*,gpointer data){changeFmMode(data,1);}
-    static void fmMarkIIISelected(GtkMenuItem*,gpointer data){changeFmMode(data,2);}
-    static void resetSelected(GtkMenuItem*,gpointer data) {
-        auto& a=*static_cast<App*>(data);
-        ciphersms_reset(a.machine_.get());
-        if(a.audioDevice_)SDL_ClearQueuedAudio(a.audioDevice_);
-        if(a.screen_)gtk_widget_queue_draw(a.screen_);
-    }
-    static void exitSelected(GtkMenuItem*,gpointer data) {
-        gtk_widget_destroy(static_cast<App*>(data)->window_);
-    }
-    static void inputSelected(GtkMenuItem*,gpointer data) {
-        static_cast<App*>(data)->showInputDialog();
-    }
-    void updateButtons() {
-        for (int i=0;i<Actions;++i) {
-            if (keyButtons_[i]) {
-                std::string t=keyName(working_[i].key);
-                if (captureAction_==i && !captureGamepad_) t="Press a key…";
-                gtk_button_set_label(GTK_BUTTON(keyButtons_[i]),t.c_str());
-            }
-            if (padButtons_[i]) {
-                std::string t=gamepadName(working_[i].gamepad);
-                if (captureAction_==i && captureGamepad_) t="Press gamepad button…";
-                gtk_button_set_label(GTK_BUTTON(padButtons_[i]),t.c_str());
-            }
-        }
-    }
-    static void bindingClicked(GtkButton* button,gpointer data) {
-        auto& a=*static_cast<App*>(data);
-        a.captureAction_=GPOINTER_TO_INT(g_object_get_data(G_OBJECT(button),"action-index"));
-        a.captureGamepad_=GPOINTER_TO_INT(g_object_get_data(G_OBJECT(button),"is-pad"))!=0;
-        a.updateButtons();
-    }
-    static gboolean captureKey(GtkWidget*,GdkEventKey* event,gpointer data) {
-        auto& a=*static_cast<App*>(data);
-        if (a.captureAction_<0 || a.captureGamepad_) return FALSE;
-        if (event->keyval==GDK_KEY_Escape) {
-            a.captureAction_=-1;a.updateButtons();return TRUE;
-        }
-        // Key values are GDK symbolic codes, not hardware scan codes.
-        a.working_[a.captureAction_].key=gdk_keyval_to_lower(event->keyval);
-        a.captureAction_=-1;
-        a.updateButtons();
-        return TRUE;
-    }
-    void showInputDialog() {
-        if (inputDialog_) return;
-        ciphersms_set_paused(machine_.get(),1);
-        working_=active_;
-        captureAction_=-1;
-        inputDialog_=gtk_dialog_new_with_buttons("Input — CipherSMS",GTK_WINDOW(window_),
-                 GTK_DIALOG_MODAL,"Reset",1,"Save",2,"Return",GTK_RESPONSE_CLOSE,nullptr);
-        gtk_window_set_default_size(GTK_WINDOW(inputDialog_),610,440);
-        g_signal_connect(inputDialog_,"key-press-event",G_CALLBACK(captureKey),this);
-        GtkWidget* area=gtk_dialog_get_content_area(GTK_DIALOG(inputDialog_));
-        gtk_container_set_border_width(GTK_CONTAINER(area),16);
-        GtkWidget* label=gtk_label_new("Select a binding, then press the keyboard key or gamepad button. Escape cancels capture.");
-        gtk_label_set_line_wrap(GTK_LABEL(label),TRUE);
-        gtk_box_pack_start(GTK_BOX(area),label,FALSE,FALSE,8);
-        GtkWidget* grid=gtk_grid_new();
-        gtk_grid_set_row_spacing(GTK_GRID(grid),8);
-        gtk_grid_set_column_spacing(GTK_GRID(grid),14);
-        gtk_box_pack_start(GTK_BOX(area),grid,TRUE,TRUE,8);
-        gtk_grid_attach(GTK_GRID(grid),gtk_label_new("Action"),0,0,1,1);
-        gtk_grid_attach(GTK_GRID(grid),gtk_label_new("Keyboard"),1,0,1,1);
-        gtk_grid_attach(GTK_GRID(grid),gtk_label_new("Gamepad"),2,0,1,1);
-        for (int i=0;i<Actions;++i) {
-            auto* t=gtk_label_new(names[i]);
-            gtk_widget_set_halign(t,GTK_ALIGN_START);
-            gtk_grid_attach(GTK_GRID(grid),t,0,i+1,1,1);
-            keyButtons_[i]=gtk_button_new();
-            padButtons_[i]=gtk_button_new();
-            gtk_widget_set_size_request(keyButtons_[i],145,-1);
-            gtk_widget_set_size_request(padButtons_[i],145,-1);
-            g_object_set_data(G_OBJECT(keyButtons_[i]),"action-index",GINT_TO_POINTER(i));
-            g_object_set_data(G_OBJECT(keyButtons_[i]),"is-pad",GINT_TO_POINTER(0));
-            g_object_set_data(G_OBJECT(padButtons_[i]),"action-index",GINT_TO_POINTER(i));
-            g_object_set_data(G_OBJECT(padButtons_[i]),"is-pad",GINT_TO_POINTER(1));
-            g_signal_connect(keyButtons_[i],"clicked",G_CALLBACK(bindingClicked),this);
-            g_signal_connect(padButtons_[i],"clicked",G_CALLBACK(bindingClicked),this);
-            gtk_grid_attach(GTK_GRID(grid),keyButtons_[i],1,i+1,1,1);
-            gtk_grid_attach(GTK_GRID(grid),padButtons_[i],2,i+1,1,1);
-        }
-        updateButtons();
-        gtk_widget_show_all(inputDialog_);
-        while (true) {
-            const gint response=gtk_dialog_run(GTK_DIALOG(inputDialog_));
-            captureAction_=-1;
-            if (response==1) {
-                working_=defaults();
-                updateButtons();
-            } else if (response==2) {
-                active_=working_;
-                std::string error;
-                if (!saveBindings(active_,error)) errorDialog("Could not save bindings: "+error);
-                updateButtons();
-            } else {
-                active_=working_; // Return applies changes but does not save.
-                break;
-            }
-        }
-        gtk_widget_destroy(inputDialog_);
-        inputDialog_=nullptr;
-        keyButtons_.fill(nullptr);padButtons_.fill(nullptr);
-        ciphersms_set_paused(machine_.get(),0);
-    }
-    void updateController() {
-        if (!sdlReady_) return;
-        if (controller_ && SDL_GameControllerGetAttached(controller_)) return;
-        ciphersms_clear_inputs(machine_.get()); // never carry held buttons across device changes
-        if (controller_) { SDL_GameControllerClose(controller_);controller_=nullptr; }
-        for (int i=0;i<SDL_NumJoysticks();++i) {
-            if (SDL_IsGameController(i) && (controller_=SDL_GameControllerOpen(i))) break;
-        }
-    }
-    static gboolean tick(gpointer userdata) {
-        auto& a=*static_cast<App*>(userdata);
-        if (a.sdlReady_) {
-            SDL_Event event;
-            while (SDL_PollEvent(&event)) {
-                if (event.type==SDL_CONTROLLERDEVICEADDED || event.type==SDL_CONTROLLERDEVICEREMOVED)
-                    a.updateController();
-                if (event.type==SDL_CONTROLLERBUTTONDOWN || event.type==SDL_CONTROLLERBUTTONUP) {
-                    if (!a.controller_ ||
-                        event.cbutton.which!=SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(a.controller_))) continue;
-                    if (a.inputDialog_ && a.captureAction_>=0 && a.captureGamepad_ &&
-                            event.type==SDL_CONTROLLERBUTTONDOWN && event.cbutton.button<SDL_CONTROLLER_BUTTON_MAX) {
-                        a.working_[a.captureAction_].gamepad=event.cbutton.button;
-                        a.captureAction_=-1;
-                        a.updateButtons();
-                    } else if (!a.inputDialog_) {
-                        a.setInputFromGamepad(event.cbutton.button,event.type==SDL_CONTROLLERBUTTONDOWN);
-                    }
-                }
-            }
-        }
-        // Fixed-rate host presentation. Never spin unlimited catch-up on a slow laptop.
-        const gint64 now=g_get_monotonic_time();
-        const gint64 frameUs=ciphersms_get_video_standard(a.machine_.get())==CIPHERSMS_PAL?20120:16688;
-        if(a.lastFrameUs_==0)a.lastFrameUs_=now-frameUs;
-        int frames=0;
-        while(now-a.lastFrameUs_>=frameUs && frames<2){
-            a.lastFrameUs_+=frameUs;
-            ++frames;
-            if(ciphersms_get_paused(a.machine_.get()) || !ciphersms_supports_playback(a.machine_.get()))continue;
-            if(ciphersms_run_frame(a.machine_.get()))gtk_widget_queue_draw(a.screen_);
-            // Audio is generated by the core. Queue only bounded latency.
-            while(ciphersms_audio_available(a.machine_.get())){
-                const auto samples=ciphersms_read_audio(a.machine_.get(),a.audioScratch_.data(),a.audioScratch_.size());
-                if(!samples)break;
-                if(a.audioDevice_ && SDL_GetQueuedAudioSize(a.audioDevice_)<16384){
-                    SDL_QueueAudio(a.audioDevice_,a.audioScratch_.data(),Uint32(samples*sizeof(std::int16_t)));
-                }
-            }
-        }
-        if(frames==2 && now-a.lastFrameUs_>50000)a.lastFrameUs_=now;
-        return G_SOURCE_CONTINUE;
-    }
-    void setAction(int action,bool pressed) {
-        ciphersms_set_button(machine_.get(),action,pressed);
-    }
-    void setInputFromGamepad(int key,bool pressed) {
-        for (int i=0;i<Actions;++i) if (active_[i].gamepad==key) setAction(i,pressed);
-    }
-    void setInputFromKeyboard(guint key,bool pressed) {
-        if (controller_ || inputDialog_) return; // live auto switch to connected controller
-        guint lower=gdk_keyval_to_lower(key);
-        for (int i=0;i<Actions;++i) if (active_[i].key==lower) setAction(i,pressed);
-    }
-    static gboolean keyPressed(GtkWidget*,GdkEventKey* event,gpointer data) {
-        static_cast<App*>(data)->setInputFromKeyboard(event->keyval,true);
-        return FALSE;
-    }
-    static gboolean keyReleased(GtkWidget*,GdkEventKey* event,gpointer data) {
-        static_cast<App*>(data)->setInputFromKeyboard(event->keyval,false);
-        return FALSE;
-    }
-public:
-    void restoreBios() {
-        if (!fs::exists(biosFile())) return;
-        char error[512]{};
-        if (!ciphersms_load_bios(machine_.get(),biosFile().string().c_str(),error,sizeof(error))) g_warning("Persisted BIOS failed to load: %s",error);
-    }
+    ~App(){if(win){stopCapture();stopMovie();saveSram();saveConfig();}for(auto& p:pads){if(p.gamepad)s.GameControllerClose(p.gamepad);else if(p.joystick)s.JoystickClose(p.joystick);}if(audio)s.CloseAudioDevice(audio);if(tex)s.DestroyTexture(tex);if(logo)s.DestroyTexture(logo);if(ren)s.DestroyRenderer(ren);if(win)s.DestroyWindow(win);if(s.library&&s.Quit)s.Quit();}
+    bool init(){if(!core||!s.load()){std::cerr<<"SDL2 runtime not found. Install libsdl2-2.0-0.\n";return false;}if(s.Init(SDL_INIT_VIDEO|SDL_INIT_EVENTS|SDL_INIT_TIMER)!=0){std::cerr<<s.GetError()<<'\n';return false;}s.SetHint("SDL_RENDER_SCALE_QUALITY","0");padReady=s.InitSubSystem(SDL_INIT_JOYSTICK|SDL_INIT_GAMECONTROLLER)==0;if(s.InitSubSystem(SDL_INIT_AUDIO)==0){SDL_AudioSpec a{};a.freq=44100;a.format=SDL_AUDIO_S16SYS;a.channels=1;a.samples=512;audio=s.OpenAudioDevice(nullptr,0,&a,nullptr,0);if(audio)s.PauseAudioDevice(audio,0);}win=s.CreateWindow("CipherSMS - Ubuntu",SDL_WINDOWPOS_CENTERED_MASK,SDL_WINDOWPOS_CENTERED_MASK,w,h,SDL_WINDOW_SHOWN|SDL_WINDOW_RESIZABLE);if(!win)return false;s.SetWindowMinimumSize(win,900,650);ren=s.CreateRenderer(win,-1,SDL_RENDERER_ACCELERATED);if(!ren)ren=s.CreateRenderer(win,-1,SDL_RENDERER_SOFTWARE);if(!ren)return false;s.SetRenderDrawBlendMode(ren,SDL_BLENDMODE_BLEND);std::vector<uint32_t> pixels(sms_logo::width*sms_logo::height);uLongf n=pixels.size()*4;if(uncompress(reinterpret_cast<unsigned char*>(pixels.data()),&n,sms_logo::compressed,sizeof sms_logo::compressed)==Z_OK){logo=s.CreateTexture(ren,SDL_PIXELFORMAT_ARGB8888,SDL_TEXTUREACCESS_STREAMING,sms_logo::width,sms_logo::height);if(logo)s.UpdateTexture(logo,nullptr,pixels.data(),sms_logo::width*4);if(s.CreateRGBSurfaceFrom&&s.SetWindowIcon&&s.FreeSurface){auto* surf=s.CreateRGBSurfaceFrom(pixels.data(),sms_logo::width,sms_logo::height,32,sms_logo::width*4,0xff0000,0xff00,0xff,0xff000000);if(surf){s.SetWindowIcon(win,surf);s.FreeSurface(surf);}}}loadConfig();reapplyDevices();refreshPads();buildMenus();std::error_code ec;if(fs::is_regular_file(root/"BIOS/sms_bios.bin",ec)){char err[512]{};if(!ciphersms_load_bios(c(),(root/"BIOS/sms_bios.bin").c_str(),err,sizeof err))toast(err);else display="SMS BIOS";}resetClock();return true;}
+    int run(const std::string& path,int maxFrames,bool fast,const std::string& capture,const std::string& view,bool noRewind){if(!path.empty()&&!loadRom(path))return 1;limit=maxFrames;unpaced=fast;preview=capture;if(noRewind)rewindEnabled=false;if(view=="controller")setPanel(Controller);else if(view=="about")setPanel(Info);else if(view=="hardware")setPanel(Settings);else if(view=="genie")setPanel(GeniePanel);if(!preview.empty()&&(view!="game"||!maxFrames)){uiCapture=preview;render();return 0;}if(maxFrames>0&&(!loaded()||panel!=Game)){std::cerr<<"--frames requires loaded media and gameplay view\n";return 2;}auto start=FramePacer::now();while(running){events();auto now=FramePacer::now();if(unpaced||now>=next){frame();now=FramePacer::now();uint64_t den=FramePacer::denominator(pal())*uint64_t(lastSpeed),num=FramePacer::numerator(pal())*100+fraction;auto dt=FramePacer::Ns(num/den);fraction=num%den;next+=dt;if(now>next){++late;if(now-next>dt*2){next=now;++rebases;fraction=0;}}}if(dirty||noticeUntil&&Sint32(noticeUntil-s.GetTicks())<=0){if(noticeUntil&&Sint32(noticeUntil-s.GetTicks())<=0)noticeUntil=0;if(!unpaced||frames%60==0||limit&&frames>=uint64_t(limit))render();}if(limit&&frames>=uint64_t(limit))break;if(limit&&paused&&frames<uint64_t(limit))return 3;if(!unpaced)std::this_thread::sleep_until(std::min(next,FramePacer::now()+std::chrono::milliseconds(3)));}if(!preview.empty()){uiCapture=preview;render();}double sec=std::chrono::duration<double>(FramePacer::now()-start).count();std::cout<<"frames="<<frames<<" seconds="<<sec<<" fps="<<(sec?frames/sec:0)<<" late="<<late<<" rebases="<<rebases<<" audio_discarded="<<audioDiscarded<<" audio_max_queued="<<audioMaxQueued<<"\n";return 0;}
+    void captureUi(const std::string& path){int a,b;s.GetRendererOutputSize(ren,&a,&b);std::vector<uint32_t> pix(size_t(a)*b);if(s.RenderReadPixels(ren,nullptr,SDL_PIXELFORMAT_ARGB8888,pix.data(),a*4)==0)writePng(path,pix.data(),a,b);}
 };
-} // namespace
-
-int main(int argc,char** argv) {
-    gtk_init(&argc,&argv);
-    App app;
-    app.restoreBios();
-    app.start();
-    gtk_main();
-    return 0;
 }
+int main(int argc,char** argv){if(argc>1&&std::string(argv[1])=="--native-chooser-helper"){try{_exit(runNativeChooserHelper(argc,argv));}catch(...){_exit(1);}}try{std::string path,preview,view="game";int frames=0;bool fast=false,noRewind=false;for(int i=1;i<argc;++i){std::string a=argv[i];if(a=="--frames"&&i+1<argc)frames=std::stoi(argv[++i]);else if(a=="--unpaced")fast=true;else if(a=="--preview"&&i+1<argc)preview=argv[++i];else if(a=="--view"&&i+1<argc)view=argv[++i];else if(a=="--no-rewind")noRewind=true;else if(a=="--help"){std::cout<<"CipherSMS [ROM] [--frames N] [--unpaced] [--preview PNG --view game|controller|hardware|about|genie] [--no-rewind]\n";return 0;}else if(!a.empty()&&a[0]!='-')path=a;else return 2;}App app;if(!app.init())return 1;return app.run(path,frames,fast,preview,view,noRewind);}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

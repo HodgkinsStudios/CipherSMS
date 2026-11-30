@@ -1,6 +1,6 @@
-# CipherSMS core API — v0.2
+# CipherSMS core API — v0.3
 
-The shared `libCipherSMS.so` exposes C ABI version **1**, with 59 exported functions. Include `ciphersms/ciphersms.h`; `Core.hpp` and `Fm.hpp` are internal C++ interfaces. [ABI_SYMBOLS_v1.txt](ABI_SYMBOLS_v1.txt) records the original 37-symbol baseline; all remain supported. Exported names alone do not certify cross-platform ABI compatibility.
+The shared `libCipherSMS.so` exposes C ABI version **1**, with 62 exported functions. Include `ciphersms/ciphersms.h`; `Core.hpp` and `Fm.hpp` are internal C++ interfaces. [ABI_SYMBOLS_v1.txt](ABI_SYMBOLS_v1.txt) records the original 37-symbol baseline; all remain supported. Exported names alone do not certify cross-platform ABI compatibility.
 
 ## Lifecycle, media and controls
 
@@ -27,3 +27,9 @@ The shared `libCipherSMS.so` exposes C ABI version **1**, with 59 exported funct
 `ciphersms_state_size`, `ciphersms_save_state`, `ciphersms_load_state` serialize version **15** and support reading versions 1–14. Media identity and checksum validation protect against incorrect ROM/BIOS restoration. Old binaries cannot read newer state formats. States include CPU hidden state, raster/timing state, audio/FM state, hardware configuration, banked BIOS mapping and pending IRQ/bus state. Back up saved data before changing emulator versions.
 
 See the [public header](../include/ciphersms/ciphersms.h) for authoritative signatures, enum values and return contracts. See [compatibility](COMPATIBILITY.md) for verification limits.
+
+## Optional frontend controls
+
+- `ciphersms_set_rom_patches` atomically replaces up to 256 optional ROM-read patches. Each contains a CPU address below C000, replacement byte and optional original-byte comparison (-1 for unconditional). Patches affect cartridge ROM reads only, never BIOS, RAM or unmounted media. The list is host-owned, not serialized, cleared on ROM replacement; pass count zero to disable.
+- `ciphersms_set_audio_mask` and `ciphersms_get_audio_mask` expose the optional mixer selection (bits 0–2 PSG tones, bit 3 noise, bit 4 FM). Default 31 preserves the original PCM path. Muted channels continue clocking. The mask is host-owned and not part of state format v15.
+- The desktop implements RAM freezes through ordinary CPU memory writes, rewind, TAS, captures, storage and speed controls outside the core.

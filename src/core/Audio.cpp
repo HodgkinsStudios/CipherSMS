@@ -36,4 +36,11 @@ std::int16_t Psg::sample() const {
     for(int i=0;i<4;++i)mixed+=((i==3 ? (noiseLfsr&1u)!=0 : wave[i])?1:-1)*table[volume[i]&15];
     return static_cast<std::int16_t>(std::clamp(mixed/2,-32768,32767));
 }
+std::int16_t Psg::sampleMasked(unsigned mask) const {
+    constexpr int table[16]={8192,6507,5168,4105,3261,2591,2058,1635,1299,1032,819,651,517,411,326,0};
+    int mixed=0;
+    for(int i=0;i<4;++i)if(mask&(1u<<i))mixed+=((i==3 ? (noiseLfsr&1u)!=0 : wave[i])?1:-1)*table[volume[i]&15];
+    return static_cast<std::int16_t>(std::clamp(mixed/2,-32768,32767));
+}
+
 }

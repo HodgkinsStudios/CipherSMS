@@ -5,16 +5,16 @@
   **A C++17 Sega Master System emulator for Linux**  
   *An accuracy-oriented project by HodgkinsStudios*
 
-  **v0.2 · Ubuntu Linux · C++17 · 262/262 tested entries boot · 69 regression suites**
+  **v0.3 · Ubuntu Linux · C++17 · 262/262 tested entries boot · 73 regression suites**
 </div>
 
 ---
 
-CipherSMS is an independent Sega Master System emulator featuring a standalone shared emulation core (`libCipherSMS.so`), the original GTK3/SDL2 desktop interface, a lightweight X11/headless frontend and a C-compatible API. Version 0.2 focuses on hardware coverage, verified game boot compatibility, and efficient real-time emulation.
+CipherSMS is an independent Sega Master System emulator featuring a standalone shared emulation core (`libCipherSMS.so`), a redesigned CipherNES-style SDL2 desktop interface, a lightweight X11/headless frontend and a C-compatible API. Version 0.3 introduces the full CipherNES-style desktop interface, reorganized menus, native file dialogs and capture tools while preserving the v0.2 emulation baseline.
 
 ## Compatibility
 
-**Complete boot compatibility across the tested collection: 261/261 game ROMs and 1/1 built-in-game BIOS.** Every entry boots and runs through a visually verified title screen, menu or gameplay scene using the selected regional configuration. All 262 entry-point screenshots were reproduced pixel-identically after core optimization and again in the clean v0.2 source build, with zero CPU execution faults. This is a 100% result for the supplied collection and the tested execution interval, not a claim that every published dump, revision, or complete playthrough is flawless.
+**Complete boot compatibility across the tested collection: 261/261 game ROMs and 1/1 built-in-game BIOS.** Every entry boots and runs through a visually verified title screen, menu or gameplay scene using the selected regional configuration. All 262 entry-point screenshots were reproduced pixel-identically after core optimization and again in the clean v0.2 source build and the new desktop development build, with zero CPU execution faults. This is a 100% result for the supplied collection and the tested execution interval, not a claim that every published dump, revision, or complete playthrough is flawless.
 
 See [compatibility and validation](docs/COMPATIBILITY.md) for the full scope, [individual ROM results](docs/COMPATIBILITY.csv), and remaining hardware accuracy limitations.
 
@@ -27,23 +27,23 @@ See [compatibility and validation](docs/COMPATIBILITY.md) for the full scope, [i
 | Audio | SN76489 PSG and optional YM2413 FM; 44.1 kHz mono PCM |
 | Media | Eight mapper profiles, SRAM, optional BIOS including banked layouts, card and expansion ROM support |
 | ROM loading | `.sms`, `.bin`, `.rom` and single-ROM `.zip` files with CRC validation |
-| Desktop | Existing GTK3/SDL2 menus, ROM/BIOS loading, keyboard/gamepad bindings, FM selection, resizable window |
+| Desktop | CipherNES-style menus, native file/folder chooser, SMS profiles, input remapping, fullscreen modes, five state slots, rewind, TAS, cheats, PNG and AVI capture |
 | Portable | X11/headless execution, optional SDL2 runtime audio, hardware/profile selection, exact-average frame pacing, WAV and screenshot capture |
-| Integration | Shared core, C ABI v1 with 59 exported functions; save-state format v15 |
-| Development | CMake, Makefile, Code::Blocks, 69 registered regression suites on an X11-enabled build |
+| Integration | Shared core, C ABI v1 with 62 exported functions; save-state format v15 |
+| Development | CMake, Makefile, Code::Blocks, 73 registered regression suites on an X11-enabled build |
 
-Save states and advanced hardware configuration are available through the core API; not every core feature is exposed in the desktop menus. See the [user guide](docs/USER_GUIDE.md).
+Save states, hardware configuration, PSG/FM output controls and recording are accessible through dedicated desktop menus. Toggle indicators are right-aligned. Native file and folder dialogs run in a separate helper process that closes before emulation resumes. See the [user guide](docs/USER_GUIDE.md).
 
 ## Build and run on Ubuntu
 
 ```bash
 sudo apt update
-sudo apt install build-essential cmake pkg-config zlib1g-dev libgtk-3-dev libsdl2-dev libx11-dev
+sudo apt install build-essential cmake zlib1g-dev libsdl2-2.0-0 libgtk-3-0
 ./build_emulator.sh
 ./build-emulator/CipherSMS
 ```
 
-The existing GTK3/SDL2 frontend requires its development packages. Alternatively, use the lightweight X11 frontend:
+The desktop loads SDL2 at runtime and GTK3 at runtime for native file/folder selection; GTK3 and SDL2 development headers are not required. On newer Ubuntu releases the GTK3 runtime package may be named `libgtk-3-0t64`. Alternatively, install `libx11-dev` and use the lightweight X11 frontend:
 
 ```bash
 ./build_portable.sh x11
@@ -67,14 +67,14 @@ See [build and validation](docs/BUILD_AND_VALIDATION.md) for dependency-light bu
 | Validation | Result |
 | --- | --- |
 | Visual entry compatibility | 262/262 entries (including firmware) |
-| Release regression suites | 69/69 with X11 enabled |
+| Release regression suites | 73/73 with X11 enabled |
 | Independent sampled Z80 cases | 2,880/2,880 |
 | Independent VDP diagnostics | 54/55 per SMS1/SMS2 PAL/NTSC profile |
 | Core optimization | +8.1% geometric-mean throughput across nine benchmark titles |
 | Portable presentation | ~74–75% less emulator-process CPU time in two paired paced tests |
 | Sustained portable timing | 59.923 FPS NTSC; 49.701 FPS PAL in 30-second virtual-display runs |
 
-Benchmarks were performed on an AMD EPYC virtual host, not a minimum-spec PC. The original GTK3/SDL2 frontend still requires interactive acceptance testing. The project is not certified cycle-accurate; see [compatibility and validation](docs/COMPATIBILITY.md).
+Benchmarks were performed on an AMD EPYC virtual host, not a minimum-spec PC. The redesigned desktop and repeated native dialog lifecycle have been exercised under Xvfb with SDL dummy audio; physical controller, monitor, audio and lower-powered-host verification remain outstanding. The project is not certified cycle-accurate; see [compatibility and validation](docs/COMPATIBILITY.md).
 
 ## Documentation
 
@@ -88,4 +88,4 @@ Benchmarks were performed on an AMD EPYC virtual host, not a minimum-spec PC. Th
 
 CipherSMS is an independent, unofficial project and is not affiliated with or endorsed by Sega. Sega and Sega Master System are trademarks of their respective owners. No commercial ROMs or BIOS files are bundled. Obtain your own media lawfully.
 
-Copyright © 2026 HodgkinsStudios. The original project software is released under the [MIT License](LICENSE); third-party components retain their respective licenses. See [notices](NOTICE.md).
+Copyright © 2026 HodgkinsStudios. The original project software is licensed under the [MIT License](LICENSE); third-party components retain their respective licenses. See [notices](NOTICE.md).
