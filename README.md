@@ -5,7 +5,7 @@
   **A C++17 Sega Master System emulator for Linux**  
   *An accuracy-oriented project by HodgkinsStudios*
 
-  **v0.4 · Ubuntu Linux · C++17 · 262/262 tested entries boot · 73 regression suites**
+  **v0.4 · Ubuntu Linux · C++17 · 262/262 verified ROM entries · 73 regression suites**
 </div>
 
 ---
@@ -20,9 +20,9 @@ CipherSMS is an independent Sega Master System emulator featuring a standalone s
 
 ## Compatibility
 
-**Established boot compatibility across the previously tested collection: 261/261 game ROMs and 1/1 built-in-game BIOS.** Every entry boots and runs through a visually verified title screen, menu or gameplay scene using the selected regional configuration. All 262 entry-point screenshots were reproduced pixel-identically after core optimization and again in the clean v0.2 source build and the new desktop development build, with zero CPU execution faults. This is a 100% result for the supplied collection and the tested execution interval, not a claim that every published dump, revision, or complete playthrough is flawless.
+**Fresh v0.4 full-collection verification (2026-11-30): 262/262 entries passed.** All 261 cartridge ROMs and the Hang-On built-in-game BIOS from the supplied Cylum Sega Master System collection reached their previously visually reviewed title screen, menu or gameplay entry. The new headless Release run executed 225,000 frames, reproduced all 262 reference entry captures pixel-identically and reported zero CPU faults at entry. No ROMs failed or remained inconclusive.
 
-See [compatibility and validation](docs/COMPATIBILITY.md) for the full scope, [individual ROM results](docs/COMPATIBILITY.csv), and remaining hardware accuracy limitations.
+See the [complete per-ROM compatibility table](docs/COMPATIBILITY.md#complete-rom-compatibility-table) for exact filenames, regional profiles, verified entry points, frame numbers and individual statuses. The [machine-readable CSV](docs/COMPATIBILITY.csv) includes ROM SHA-256 hashes and fresh framebuffer replay evidence. These results establish entry compatibility for this collection, not flawless full playthroughs or exhaustive hardware accuracy.
 
 ## Features
 
@@ -72,7 +72,7 @@ See [build and validation](docs/BUILD_AND_VALIDATION.md) for dependency-light bu
 
 | Validation | Result |
 | --- | --- |
-| Visual entry compatibility (inherited baseline) | 262/262 entries (including firmware) |
+| Visual entry compatibility (fresh v0.4 sweep) | 262/262 entries; 225,000 frames; 262/262 pixel matches; zero CPU faults |
 | Release regression suites (v0.4) | 73/73 with X11 enabled |
 | Desktop rewind migration (v0.4) | PASS — legacy disabled preference ignored; rewind and forward resumption verified |
 | Independent sampled Z80 cases | 2,880/2,880 |
@@ -81,7 +81,7 @@ See [build and validation](docs/BUILD_AND_VALIDATION.md) for dependency-light bu
 | Portable presentation | ~74–75% less emulator-process CPU time in two paired paced tests |
 | Sustained portable timing | 59.923 FPS NTSC; 49.701 FPS PAL in 30-second virtual-display runs |
 
-The ROM sweep, independent diagnostics and benchmarks above are inherited results, not new v0.4 measurements. Benchmarks were performed on an AMD EPYC virtual host, not a minimum-spec PC. The redesigned desktop and repeated native dialog lifecycle have been exercised under Xvfb with SDL dummy audio; physical controller, monitor, audio and lower-powered-host verification remain outstanding. The project is not certified cycle-accurate; see [compatibility and validation](docs/COMPATIBILITY.md).
+The ROM sweep above is a fresh v0.4 measurement. The independent diagnostics and benchmarks are inherited results. Benchmarks were performed on an AMD EPYC virtual host, not a minimum-spec PC. The redesigned desktop and repeated native dialog lifecycle have been exercised under Xvfb with SDL dummy audio; physical controller, monitor, audio and lower-powered-host verification remain outstanding. The project is not certified cycle-accurate; see [compatibility and validation](docs/COMPATIBILITY.md).
 
 ## Documentation
 
