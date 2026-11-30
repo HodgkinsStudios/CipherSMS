@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.4.0
+
+- Removed the desktop Configure → Enable Rewind option; rewind history is collected automatically during supported gameplay. Hold the existing Rewind binding (R by default) to use it.
+- Removed the desktop `--no-rewind` flag and ignored legacy disabled-rewind preferences while preserving the existing configuration layout and other settings.
+- Retained the existing rewind memory limit, video-recording and specialty-controller restrictions, core API and save-state format.
+- Updated the About screen, CMake project version, README and release documentation.
+- Passed all 73 Release regression suites and a dedicated virtual-X11 rewind/configuration migration smoke test.
+
 ## v0.3.0
 
 - Replaced the original GTK desktop with a CipherNES-style SDL2 interface, adapted to SMS media, region, controller and sound hardware.

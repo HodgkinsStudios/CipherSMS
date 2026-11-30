@@ -1,4 +1,6 @@
-# Compatibility, performance and accuracy — v0.3 development
+# Compatibility, performance and accuracy — v0.4 (including inherited v0.3 validation)
+
+The v0.4 change is desktop-only. The ROM compatibility, independent hardware diagnostics and performance figures below are inherited from earlier verified builds, not fresh v0.4 ROM sweeps.
 
 ## Complete tested-collection boot compatibility
 
@@ -55,3 +57,7 @@ No single meaningful aggregate hardware-accuracy percentage can be derived from 
 The 262-entry pixel-exact replay passed after adding optional ROM patches and mixer controls, with zero CPU faults. All 71 Release suites passed, including host storage/cheat/rewind/TAS and optional core overlay checks. The CP044 frontend-only update passed all 72 Release suites and left the core binary byte-identical. CP045 passed all 73 Release suites with the native dialog lifecycle fix and retained the identical core binary. The inherited VDP and sanitizer results above are not fresh reruns of the external hardware diagnostics.
 
 The CP042 comparison across 21 ROM/hardware configurations (7,560 frames per build) produced identical video and PCM hashes, serialized states, sample counts and fault flags with patches disabled and all channels enabled. Real X11 mouse/key automation verified two state slots, PNG capture, AVI (raw video and PCM at 44.1 kHz), keyboard remapping and persistence, hardware profile selection, TAS record/replay, display-mode switching and menu exit. A 900-frame NTSC run averaged 59.428 FPS and a 750-frame PAL run averaged 49.306 FPS with zero discarded audio bytes; each had one clock rebase. These results do not certify locked speed on physical hardware. Fullscreen presentation still requires verification on the target desktop environment. The two new regression suites are Release-tested; the complete new tree has not yet been sanitizer-tested.
+
+## v0.4 release verification
+
+The desktop-only rewind preference removal passed all 73 Release CTest suites. A separate Xvfb integration test with a synthetic loop ROM and legacy rewind-off configuration verified frame progression from 120 to 78 while holding rewind and to 114 after release, preserved the other checked settings, and confirmed the old disable flag is rejected. Core source, C ABI and serialized state format are unchanged. Commercial ROM sweeps, physical hardware tests and new sanitizer runs were not repeated for this frontend-only release.

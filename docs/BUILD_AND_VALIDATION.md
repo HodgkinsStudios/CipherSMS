@@ -1,4 +1,4 @@
-# Build and validation — v0.3
+# Build and validation — v0.4
 
 ## Ubuntu dependencies
 
@@ -49,3 +49,13 @@ The sweep produces captures for human review, not automatic compatibility certif
 See [compatibility and validation](COMPATIBILITY.md) for results and remaining acceptance checks. The project is MIT-licensed. Physical audio, controllers and display behavior still require testing on the intended Ubuntu release. No remote GitHub workflow or release is created by these scripts.
 
 For native-dialog lifecycle testing, run `DISPLAY=:99 python3 scripts/native_chooser_smoke.py /path/to/CipherSMS /tmp/sms-native-test` under an isolated Xvfb display (requires libX11, libXtst, xwininfo and ps). The test opens and cancels dialogs repeatedly, verifies the windows no longer exist, checks that no helper process remains and confirms UI responsiveness. Never run it on an active personal desktop.
+
+## v0.4 rewind verification
+
+The Release build with the SDL2 desktop and X11 portable frontend enabled passed all 73 registered CTest suites. A separate desktop integration test verifies that rewind works even with the old disabled preference, that releasing the key resumes forward emulation, that other settings survive the migration, and that the removed command-line option is rejected. Run it on a new isolated virtual display:
+
+```bash
+xvfb-run -a -s '-screen 0 1280x800x24' python3 scripts/rewind_smoke.py /path/to/CipherSMS /tmp/sms-rewind-test
+```
+
+Requires Xvfb, xwininfo, libX11 and libXtst; the shared core library must be beside the desktop executable. The test uses a generated 32 KiB loop ROM, dummy audio and actual X11 key events. It reads saved states through the public core API to verify the frame count decreases during rewind and increases after release. The output directory must not already exist. This test is separate from the 73 CTest suites.

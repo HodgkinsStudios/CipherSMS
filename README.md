@@ -5,16 +5,22 @@
   **A C++17 Sega Master System emulator for Linux**  
   *An accuracy-oriented project by HodgkinsStudios*
 
-  **v0.3 · Ubuntu Linux · C++17 · 262/262 tested entries boot · 73 regression suites**
+  **v0.4 · Ubuntu Linux · C++17 · 262/262 tested entries boot · 73 regression suites**
 </div>
 
 ---
 
-CipherSMS is an independent Sega Master System emulator featuring a standalone shared emulation core (`libCipherSMS.so`), a redesigned CipherNES-style SDL2 desktop interface, a lightweight X11/headless frontend and a C-compatible API. Version 0.3 introduces the full CipherNES-style desktop interface, reorganized menus, native file dialogs and capture tools while preserving the v0.2 emulation baseline.
+CipherSMS is an independent Sega Master System emulator featuring a standalone shared emulation core (`libCipherSMS.so`), a redesigned CipherNES-style SDL2 desktop interface, a lightweight X11/headless frontend and a C-compatible API. Version 0.4 simplifies rewind: it is automatically available during supported gameplay, with no enable/disable setting. The v0.3 desktop interface, native file dialogs, capture tools and established emulation core are retained.
+
+## What’s new in v0.4
+
+- Rewind is always enabled during supported SDL2 desktop gameplay. Hold **R** (or your remapped Rewind control) to go back; release it to resume.
+- Removed Configure → Enable Rewind and the desktop `--no-rewind` command-line option. Older saved rewind preferences are ignored without resetting other settings.
+- The existing bounded history, recording and specialty-controller restrictions, save-state format and core API are unchanged.
 
 ## Compatibility
 
-**Complete boot compatibility across the tested collection: 261/261 game ROMs and 1/1 built-in-game BIOS.** Every entry boots and runs through a visually verified title screen, menu or gameplay scene using the selected regional configuration. All 262 entry-point screenshots were reproduced pixel-identically after core optimization and again in the clean v0.2 source build and the new desktop development build, with zero CPU execution faults. This is a 100% result for the supplied collection and the tested execution interval, not a claim that every published dump, revision, or complete playthrough is flawless.
+**Established boot compatibility across the previously tested collection: 261/261 game ROMs and 1/1 built-in-game BIOS.** Every entry boots and runs through a visually verified title screen, menu or gameplay scene using the selected regional configuration. All 262 entry-point screenshots were reproduced pixel-identically after core optimization and again in the clean v0.2 source build and the new desktop development build, with zero CPU execution faults. This is a 100% result for the supplied collection and the tested execution interval, not a claim that every published dump, revision, or complete playthrough is flawless.
 
 See [compatibility and validation](docs/COMPATIBILITY.md) for the full scope, [individual ROM results](docs/COMPATIBILITY.csv), and remaining hardware accuracy limitations.
 
@@ -27,7 +33,7 @@ See [compatibility and validation](docs/COMPATIBILITY.md) for the full scope, [i
 | Audio | SN76489 PSG and optional YM2413 FM; 44.1 kHz mono PCM |
 | Media | Eight mapper profiles, SRAM, optional BIOS including banked layouts, card and expansion ROM support |
 | ROM loading | `.sms`, `.bin`, `.rom` and single-ROM `.zip` files with CRC validation |
-| Desktop | CipherNES-style menus, native file/folder chooser, SMS profiles, input remapping, fullscreen modes, five state slots, rewind, TAS, cheats, PNG and AVI capture |
+| Desktop | CipherNES-style menus, native file/folder chooser, SMS profiles, input remapping, fullscreen modes, five state slots, always-enabled rewind, TAS, cheats, PNG and AVI capture |
 | Portable | X11/headless execution, optional SDL2 runtime audio, hardware/profile selection, exact-average frame pacing, WAV and screenshot capture |
 | Integration | Shared core, C ABI v1 with 62 exported functions; save-state format v15 |
 | Development | CMake, Makefile, Code::Blocks, 73 registered regression suites on an X11-enabled build |
@@ -66,15 +72,16 @@ See [build and validation](docs/BUILD_AND_VALIDATION.md) for dependency-light bu
 
 | Validation | Result |
 | --- | --- |
-| Visual entry compatibility | 262/262 entries (including firmware) |
-| Release regression suites | 73/73 with X11 enabled |
+| Visual entry compatibility (inherited baseline) | 262/262 entries (including firmware) |
+| Release regression suites (v0.4) | 73/73 with X11 enabled |
+| Desktop rewind migration (v0.4) | PASS — legacy disabled preference ignored; rewind and forward resumption verified |
 | Independent sampled Z80 cases | 2,880/2,880 |
 | Independent VDP diagnostics | 54/55 per SMS1/SMS2 PAL/NTSC profile |
 | Core optimization | +8.1% geometric-mean throughput across nine benchmark titles |
 | Portable presentation | ~74–75% less emulator-process CPU time in two paired paced tests |
 | Sustained portable timing | 59.923 FPS NTSC; 49.701 FPS PAL in 30-second virtual-display runs |
 
-Benchmarks were performed on an AMD EPYC virtual host, not a minimum-spec PC. The redesigned desktop and repeated native dialog lifecycle have been exercised under Xvfb with SDL dummy audio; physical controller, monitor, audio and lower-powered-host verification remain outstanding. The project is not certified cycle-accurate; see [compatibility and validation](docs/COMPATIBILITY.md).
+The ROM sweep, independent diagnostics and benchmarks above are inherited results, not new v0.4 measurements. Benchmarks were performed on an AMD EPYC virtual host, not a minimum-spec PC. The redesigned desktop and repeated native dialog lifecycle have been exercised under Xvfb with SDL dummy audio; physical controller, monitor, audio and lower-powered-host verification remain outstanding. The project is not certified cycle-accurate; see [compatibility and validation](docs/COMPATIBILITY.md).
 
 ## Documentation
 
