@@ -84,7 +84,7 @@ The desktop-only rewind preference removal passed all 73 Release CTest suites. A
 Every row is an exact ROM filename from the supplied archive, ordered by the stable compatibility inventory ID. The SHA-256 column identifies the complete, unmodified extracted `.sms` file (not the outer ZIP, a screenshot, or a normalized ROM). A renamed file with the same SHA-256 is the same tested image. To check a file on Linux, run `sha256sum "game.sms"`; on Windows PowerShell, run `Get-FileHash -Algorithm SHA256 "game.sms"`. Entry frame counts are emulated frames since reset. **Export** identifies the non-Japanese region profile, not the ROM's marketing region. All rows use SMS2 and automatic mapper selection. **Alternating** indicates the generic input sequence described above.
 
 | # | Exact ROM filename | ROM SHA-256 | Verified entry | Video | Region | Entry frame | Input | Status |
-| ---: | --- | --- | --- | --- | ---: | --- | --- |
+| ---: | --- | --- | --- | --- | --- | ---: | --- | --- |
 | 1 | Action Fighter (USA) (Rev-A).sms | `fe687923698a9c96729ac25f404535dd9036e3951c60c032919c3977308e9a48` | Title screen | NTSC | Export | 480 | None | **PASS** |
 | 2 | Addams Family, The (Europe).sms | `f6967779b78b91a4a5745f142aa5f49463f1d64ec15d6bea2e617323da60b90c` | Title screen | PAL | Export | 720 | None | **PASS** |
 | 3 | Aerial Assault (USA).sms | `1b9dd558eafa8b0cd67d28b40abd47628d098785291a5f8a9aacf5c4f673e2f3` | Title screen | NTSC | Export | 480 | None | **PASS** |
