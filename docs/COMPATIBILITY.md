@@ -1,4 +1,6 @@
-# Compatibility, performance and accuracy — v0.4.1
+# Compatibility, performance and accuracy — v0.4.2
+
+**v0.4.2 storage-only validation:** All 73 local Release CTest suites passed; the core library is byte-identical to v0.4.1 in the same environment. The ROM evidence below is retained, not a new v0.4.2 sweep. See [storage verification](BUILD_AND_VALIDATION.md#v042-user-data-verification).
 
 **Fresh v0.4.1 verification (2026-12-12 EST): 262/262 entries passed.** The 225,000-frame replay reproduced every previously reviewed RGB SHA-256 with zero CPU faults, using the same hardware profiles and input scripts. No new screenshots or new manual visual classifications were made. See [v0.4.1 replay CSV](COMPATIBILITY_041_REPLAY.csv) and [build validation](BUILD_AND_VALIDATION.md#v041-desktop-verification). The core binary and public ABI are unchanged.
 

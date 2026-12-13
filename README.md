@@ -6,14 +6,21 @@
 
   *An accuracy-oriented project by HodgkinsStudios*
 
-  **v0.4.1 pre-release · Ubuntu Linux · C++17 · 262/262 verified ROM entries · 73 regression suites**
+  **v0.4.2 pre-release · Ubuntu Linux · C++17 · 262/262 verified ROM entries · 73 regression suites**
 </div>
 
 ---
 
-CipherSMS is an independent Sega Master System emulator featuring a standalone shared emulation core (`libCipherSMS.so`), a modern CipherNES-style SDL2 desktop interface, a lightweight X11/headless frontend and a C-compatible API. Version 0.4.1 is a frontend-only modernization: all existing emulation and host functionality is retained, including automatic rewind during supported gameplay.
+CipherSMS is an independent Sega Master System emulator featuring a standalone shared emulation core (`libCipherSMS.so`), a modern CipherNES-style SDL2 desktop interface, a lightweight X11/headless frontend and a C-compatible API. Version 0.4.2 standardizes generated user files and folders in both frontends, building on the v0.4.1 UI modernization. All existing emulation and host functionality is retained, including automatic rewind during supported gameplay.
 
-## What’s new in v0.4.1
+## What’s new in v0.4.2
+
+- Generated application data defaults to `~/.local/share/HodgkinsStudios/CipherSMS/`, independent of the executable and launch directory.
+- Desktop creates `config/`, `BIOS/`, `Saves/`, `SaveState/`, `Screenshots/`, `Videos/`, `TAS/`, `Cheats/` and `Audio/`. Portable ROM SRAM shares `Saves/` and the desktop ROM identity; bare output names route to the matching data folder.
+- Absolute `XDG_DATA_HOME`, explicitly chosen recording folders and explicit CLI output paths remain supported. Relative or missing environment paths cannot redirect automatic files into the launch directory. `--no-sram` retains stateless portable runs.
+- Existing save formats, core and public ABI are unchanged. All 73 local regression suites passed; the v0.4.1 ROM replay remains the compatibility baseline.
+
+## v0.4.1 frontend highlights
 
 - Unified File, Emulation, View, Settings, Tools and Help menus, with keyboard navigation (Ctrl+F1).
 - System, Light and Dark appearance; modern optional Cairo typography with bitmap fallback, redesigned welcome screen, status bar, dialogs and controller/cheat tools.
@@ -45,7 +52,7 @@ Save states, hardware configuration, PSG/FM output controls and recording are ac
 
 ## Download
 
-[GitHub Releases](https://github.com/HodgkinsStudios/CipherSMS/releases) — Linux x86-64 pre-release archives and SHA-256 checksums. The automated release build uses Ubuntu 22.04; see the [pre-release notes](docs/PRERELEASE_041.md) for scope and limitations.
+[GitHub Releases](https://github.com/HodgkinsStudios/CipherSMS/releases) — Linux x86-64 pre-release archives and SHA-256 checksums. The automated release build uses Ubuntu 22.04; see the [pre-release notes](docs/PRERELEASE_042.md) for scope and limitations.
 
 ## Build and run on Ubuntu
 
@@ -80,7 +87,8 @@ See [build and validation](docs/BUILD_AND_VALIDATION.md) for dependency-light bu
 | Validation | Result |
 | --- | --- |
 | Visual entry compatibility (fresh v0.4.1 sweep) | 262/262 entries; 225,000 frames; 262/262 pixel matches; zero CPU faults |
-| Release regression suites (v0.4.1) | 73/73 with X11 enabled |
+| Release regression suites (v0.4.2) | 73/73 with X11 enabled |
+| Default storage paths (v0.4.2) | PASS — isolated-home desktop/portable tests, legacy SRAM and explicit overrides |
 | Desktop rewind migration (v0.4.1) | PASS — legacy disabled preference ignored; rewind and forward resumption verified |
 | Independent sampled Z80 cases | 2,880/2,880 |
 | Independent VDP diagnostics | 54/55 per SMS1/SMS2 PAL/NTSC profile |
@@ -88,7 +96,7 @@ See [build and validation](docs/BUILD_AND_VALIDATION.md) for dependency-light bu
 | Portable presentation | ~74–75% less emulator-process CPU time in two paired paced tests |
 | Sustained portable timing | 59.923 FPS NTSC; 49.701 FPS PAL in 30-second virtual-display runs |
 
-The ROM sweep and 73-suite regression result above are fresh v0.4.1 measurements. The independent diagnostics and benchmarks are inherited results. Benchmarks were performed on an AMD EPYC virtual host, not a minimum-spec PC. The redesigned desktop and repeated native dialog lifecycle have been exercised under Xvfb with SDL dummy audio; physical controller, monitor, audio and lower-powered-host verification remain outstanding. The project is not certified cycle-accurate; see [compatibility and validation](docs/COMPATIBILITY.md).
+The ROM sweep is from v0.4.1; the 73-suite regression and storage tests are fresh v0.4.2 results. The independent diagnostics and benchmarks are inherited results. Benchmarks were performed on an AMD EPYC virtual host, not a minimum-spec PC. The redesigned desktop and repeated native dialog lifecycle have been exercised under Xvfb with SDL dummy audio; physical controller, monitor, audio and lower-powered-host verification remain outstanding. The project is not certified cycle-accurate; see [compatibility and validation](docs/COMPATIBILITY.md).
 
 ## Documentation
 

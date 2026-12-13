@@ -27,6 +27,7 @@
     <Unit filename="src/frontend/ui/DesktopScreens.inc" />
     <Unit filename="src/frontend/NativeChooser.hpp" />
     <Unit filename="src/frontend/HostFeatures.hpp" />
+    <Unit filename="src/frontend/DataPaths.hpp" />
     <Unit filename="src/frontend/LogoData.hpp" />
     <Unit filename="src/frontend/FramePacer.hpp" />
     <Unit filename="src/frontend/sdl2_minimal.h" />

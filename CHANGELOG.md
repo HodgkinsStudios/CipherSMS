@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.4.2
+
+- Centralized both frontends’ generated data paths under `~/.local/share/HodgkinsStudios/CipherSMS/` by default; retained absolute XDG and explicit output overrides.
+- Create all desktop data directories at startup; never fall back to the working directory when HOME/XDG are missing or relative. Reset invalid relative persisted AVI paths to the default.
+- Portable ROM SRAM shares desktop save identity and legacy read fallback; add `--no-sram` for stateless runs. Bare screenshot, WAV and SRAM filenames use the corresponding app folders.
+- Extended storage regression and synthetic desktop/portable integration tests; 73/73 local regression suites passed. Core, public ABI, save formats and historical compatibility evidence unchanged.
+
 ## v0.4.1
 
 - Modernized the SDL2 frontend using CipherNES v1.3 style primitives: optional Cairo typography, system/light/dark palettes, welcome screen, status bar and panels.

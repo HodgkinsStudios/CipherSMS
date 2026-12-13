@@ -1,4 +1,4 @@
-# Build and validation — v0.4.1
+# Build and validation — v0.4.2
 
 ## Ubuntu dependencies
 
@@ -71,3 +71,17 @@ xvfb-run -a -s '-screen 0 1280x900x24' python3 scripts/native_chooser_smoke.py /
 ```
 
 The isolated desktop tests use generated ROM data, dummy audio and real X11 events. Output folders must not exist. Native chooser test paths should use lowercase ASCII letters, digits and hyphens (not underscores). Full physical controller, Light Phaser/paddle/Sports Pad, monitor, audio and low-power PC validation remains manual.
+
+## v0.4.2 user-data verification
+
+The storage-only update keeps the original 73 CTest suites, extends `cp44_output_location` with home/XDG/default-directory/explicit-path checks, and uses these synthetic tests:
+
+```bash
+python3 scripts/portable_test.py build-tests/CipherSMS_Portable
+python3 scripts/data_paths_smoke.py build-tests/CipherSMS
+xvfb-run -a -s '-screen 0 1280x900x24' python3 scripts/desktop_ui_smoke.py build-tests/CipherSMS /tmp/sms-desktop-042
+```
+
+The first two scripts use temporary home/launch directories, no commercial media, and SDL dummy drivers for the desktop path test. They verify automatic SRAM, legacy save preservation, explicit overrides, relative XDG handling, default PNG/PPM/WAV output and config storage without writing to the launch directory. The desktop integration test exercises save states, capture, TAS and cheat storage in the default home data root. Use `--no-sram` for portable benchmarks that require stateless runs. See [user guide](USER_GUIDE.md) for the directory layout.
+
+Local v0.4.2 Release: 73/73 CTest passed; shared core SHA-256 matched v0.4.1 exactly in the same environment. The 262-entry replay is inherited from v0.4.1, not repeated in v0.4.2.

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""v0.4.1 desktop smoke. Run on isolated Xvfb. Uses only synthetic loop ROM."""
+"""Desktop smoke. Run on isolated Xvfb. Uses only synthetic loop ROM."""
 import ctypes as C, os, re, subprocess as sp, pathlib as P, sys, time
 if len(sys.argv)!=3:raise SystemExit('usage: desktop_ui_smoke.py EXECUTABLE NEW_OUTPUT_DIRECTORY')
 assert os.environ.get('DISPLAY'),'isolated Xvfb required'
-root=P.Path(sys.argv[2]).resolve();root.mkdir(parents=True,exist_ok=False);rom=root/'loop.sms';rom.write_bytes(b'\xc3\0\0'+bytes(32765));data=root/'data';cfg=data/'HodgkinsStudios/CipherSMS/config/desktop.ini';cfg.parent.mkdir(parents=True);cfg.write_text('settings 1 1 0 1 3 0 1 0 0 -1\n');exe=str(P.Path(sys.argv[1]).resolve());env=dict(os.environ,SDL_AUDIODRIVER='dummy',XDG_DATA_HOME=str(data),GSETTINGS_BACKEND='memory',GTK_THEME='Adwaita')
+root=P.Path(sys.argv[2]).resolve();root.mkdir(parents=True,exist_ok=False);rom=root/'loop.sms';rom.write_bytes(b'\xc3\0\0'+bytes(32765));home=root/'home';data=home/'.local/share';launch=root/'launch';launch.mkdir();cfg=data/'HodgkinsStudios/CipherSMS/config/desktop.ini';cfg.parent.mkdir(parents=True);cfg.write_text('settings 1 1 0 1 3 0 1 0 0 -1\n');exe=str(P.Path(sys.argv[1]).resolve());env=dict(os.environ,SDL_AUDIODRIVER='dummy',HOME=str(home),XDG_DATA_HOME='',GSETTINGS_BACKEND='memory',GTK_THEME='Adwaita')
 x=C.CDLL('libX11.so.6');t=C.CDLL('libXtst.so.6');x.XOpenDisplay.restype=C.c_void_p;x.XOpenDisplay.argtypes=[C.c_char_p];d=x.XOpenDisplay(None);assert d
 for f,args in [(x.XFlush,[C.c_void_p]),(x.XSetInputFocus,[C.c_void_p,C.c_ulong,C.c_int,C.c_ulong]),(x.XStringToKeysym,[C.c_char_p]),(x.XKeysymToKeycode,[C.c_void_p,C.c_ulong]),(x.XResizeWindow,[C.c_void_p,C.c_ulong,C.c_uint,C.c_uint]),(t.XTestFakeMotionEvent,[C.c_void_p,C.c_int,C.c_int,C.c_int,C.c_ulong]),(t.XTestFakeButtonEvent,[C.c_void_p,C.c_uint,C.c_int,C.c_ulong]),(t.XTestFakeKeyEvent,[C.c_void_p,C.c_uint,C.c_int,C.c_ulong])]:f.argtypes=args
 x.XStringToKeysym.restype=C.c_ulong
@@ -29,7 +29,7 @@ def menu(m,n,sub=None):
 
 def line(tag):return next(l for l in cfg.read_text().splitlines() if l.startswith(tag+' '))
 with open(root/'app.log','w') as log:
- p=sp.Popen([exe,str(rom)],env=env,stdout=log,stderr=log)
+ p=sp.Popen([exe,str(rom)],env=env,cwd=launch,stdout=log,stderr=log)
  try:
   for _ in range(100):
    m=re.search(r'(0x[0-9a-f]+) "CipherSMS - loop.sms"',sp.check_output(['xwininfo','-root','-tree'],text=True))
@@ -64,6 +64,9 @@ with open(root/'app.log','w') as log:
   key('F11');key('F11');key('Escape');key('Escape');key('Escape')
   x.XResizeWindow(d,wid,900,650);x.XFlush(d);time.sleep(.3);menu(3,0);key('Escape');menu(5,0);key('Escape');menu(5,1);key('Escape');menu(0,6);assert p.wait(timeout=5)==0
   assert line('ui')=='ui 2 1';assert line('settings').split()[3]=='1';assert line('settings').split()[5]=='4'
+  base=cfg.parent.parent
+  for folder,pattern in [('SaveState','*.state'),('Screenshots','*.png'),('Videos','*.avi'),('TAS','*.tas'),('Cheats','*.txt'),('Saves','*.sav')]:assert list((base/folder).glob(pattern)),folder
+  assert not list(launch.iterdir()),list(launch.iterdir())
   print('PASS: themes/status persistence, direct ports, hardware confirmation/cancel, slot/save/load, screenshot, AVI, TAS, PAR cheat storage, input remap, fullscreen cycle, resize, preferences/shortcuts/about, keyboard menus, legacy settings')
  finally:
   if p.poll() is None:p.terminate();p.wait(timeout=5)
