@@ -1,6 +1,8 @@
-# Compatibility, performance and accuracy — v0.4
+# Compatibility, performance and accuracy — v0.4.1
 
-**Latest full ROM verification: 2026-12-02.** Source revision identified by the supplied GitHub ZIP archive: [61d958a](https://github.com/HodgkinsStudios/CipherSMS/commit/61d958a55450f4aebbe25d51ea9ae2ed9e2a8701). The fresh headless Release-core sweep covers every ROM image in the supplied *Cylum's Sega Master System ROM Collection (02-16-2021)*. The independent hardware diagnostics and performance measurements elsewhere on this page are inherited, not new measurements.
+**Fresh v0.4.1 verification (2026-12-12 EST): 262/262 entries passed.** The 225,000-frame replay reproduced every previously reviewed RGB SHA-256 with zero CPU faults, using the same hardware profiles and input scripts. No new screenshots or new manual visual classifications were made. See [v0.4.1 replay CSV](COMPATIBILITY_041_REPLAY.csv) and [build validation](BUILD_AND_VALIDATION.md#v041-desktop-verification). The core binary and public ABI are unchanged.
+
+**Historical v0.4 full ROM verification: 2026-12-02.** Source revision identified by the supplied GitHub ZIP archive: [61d958a](https://github.com/HodgkinsStudios/CipherSMS/commit/61d958a55450f4aebbe25d51ea9ae2ed9e2a8701). The fresh headless Release-core sweep covers every ROM image in the supplied *Cylum's Sega Master System ROM Collection (02-16-2021)*. The independent hardware diagnostics and performance measurements elsewhere on this page are inherited, not new measurements.
 
 ## v0.4 full-collection results
 

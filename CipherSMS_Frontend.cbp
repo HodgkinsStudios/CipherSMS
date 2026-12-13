@@ -21,6 +21,10 @@
     </Build>
     <Unit filename="src/frontend/main.cpp" />
     <Unit filename="src/frontend/DesktopUi.hpp" />
+    <Unit filename="src/frontend/ui/DesktopStyle.hpp" />
+    <Unit filename="src/frontend/ui/DesktopCommands.inc" />
+    <Unit filename="src/frontend/ui/DesktopLayout.inc" />
+    <Unit filename="src/frontend/ui/DesktopScreens.inc" />
     <Unit filename="src/frontend/NativeChooser.hpp" />
     <Unit filename="src/frontend/HostFeatures.hpp" />
     <Unit filename="src/frontend/LogoData.hpp" />

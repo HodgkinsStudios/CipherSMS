@@ -69,6 +69,7 @@ struct SDLApi {
     SDL_Texture* (*CreateTexture)(SDL_Renderer*, Uint32, int, int, int);
     void (*DestroyTexture)(SDL_Texture*);
     int (*UpdateTexture)(SDL_Texture*, const SDL_Rect*, const void*, int);
+    int (*SetTextureBlendMode)(SDL_Texture*, int)=nullptr;
     int (*SetRenderDrawColor)(SDL_Renderer*, Uint8, Uint8, Uint8, Uint8);
     int (*SetRenderDrawBlendMode)(SDL_Renderer*, int);
     int (*RenderClear)(SDL_Renderer*);
@@ -178,7 +179,8 @@ struct SDLApi {
         LOAD_SDL(SetWindowMinimumSize); LOAD_SDL(SetWindowFullscreen);
         LOAD_SDL(GetWindowID); LOAD_SDL(GetWindowSize);
         LOAD_SDL(CreateRenderer); LOAD_SDL(DestroyRenderer); LOAD_SDL(CreateTexture);
-        LOAD_SDL(DestroyTexture); LOAD_SDL(UpdateTexture); LOAD_SDL(SetRenderDrawColor);
+        LOAD_SDL(DestroyTexture); LOAD_SDL(UpdateTexture);
+        SetTextureBlendMode=reinterpret_cast<decltype(SetTextureBlendMode)>(dlsym(library,"SDL_SetTextureBlendMode")); LOAD_SDL(SetRenderDrawColor);
         LOAD_SDL(SetRenderDrawBlendMode); LOAD_SDL(RenderClear); LOAD_SDL(RenderCopy);
         LOAD_SDL(RenderFillRect); LOAD_SDL(RenderDrawRect); LOAD_SDL(RenderDrawLine);
         LOAD_SDL(RenderReadPixels);

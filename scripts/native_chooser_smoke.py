@@ -2,7 +2,7 @@ import ctypes as C,os,re,time,subprocess as sp,pathlib,sys
 # Run ONLY on an isolated Xvfb display; this sends real input events.
 # Use a new output directory with lowercase ASCII path components.
 if len(sys.argv)!=3: raise SystemExit('usage: native_chooser_smoke.py EXECUTABLE NEW_OUTPUT_DIRECTORY')
-D=os.environ.get('DISPLAY');assert D, 'DISPLAY required (isolated Xvfb only)' 
+D=os.environ.get('DISPLAY');assert D, 'DISPLAY required (isolated Xvfb only)'
 x=C.CDLL('libX11.so.6');t=C.CDLL('libXtst.so.6');x.XOpenDisplay.restype=C.c_void_p;x.XOpenDisplay.argtypes=[C.c_char_p];d=x.XOpenDisplay(None);assert d
 for f,args in [(x.XFlush,[C.c_void_p]),(x.XSetInputFocus,[C.c_void_p,C.c_ulong,C.c_int,C.c_ulong]),(x.XStringToKeysym,[C.c_char_p]),(x.XKeysymToKeycode,[C.c_void_p,C.c_ulong]),(t.XTestFakeMotionEvent,[C.c_void_p,C.c_int,C.c_int,C.c_int,C.c_ulong]),(t.XTestFakeButtonEvent,[C.c_void_p,C.c_uint,C.c_int,C.c_ulong]),(t.XTestFakeKeyEvent,[C.c_void_p,C.c_uint,C.c_int,C.c_ulong])]: f.argtypes=args
 x.XStringToKeysym.restype=C.c_ulong
@@ -37,7 +37,14 @@ def typepath(path):
  key('l',True);key('a',True)
  for c in str(path):key({'/':'slash','.':'period','-':'minus',' ':'space'}.get(c,c),delay=.005)
  time.sleep(.2);key('Return');time.sleep(1.0)
-def menu(a,n):click(wid,a,19);click(wid,a,54+n*32)
+def menu(a,n):click(wid,a,16);click(wid,a,47+n*30)
+def recording(n):
+ # Navigate via keyboard, independent of font metrics and dropdown placement.
+ key('F1',True)
+ for _ in range(4):key('Right')
+ key('Return')
+ for _ in range(n):key('Down')
+ key('Return')
 def cancel_dialog(wid):
  w=sp.check_output(['xwininfo','-id',hex(wid)],text=True);a=int(re.search(r'Width:\s+(\d+)',w)[1]);b=int(re.search(r'Height:\s+(\d+)',w)[1]);click(wid,a-190,b-23)
 def config():return next(data.rglob('desktop.ini')).read_text()
@@ -58,7 +65,7 @@ def nochild():
 def accepted(title,expected):
  absent(title);waittitle(expected);nochild();assert p.poll() is None
 def openrom(wid):
- focus(wid);click(wid,40,19);click(wid,40,54);return waittitle('Load Sega Master System ROM')
+ focus(wid);click(wid,40,19);click(wid,40,47);return waittitle('Load Sega Master System ROM')
 try:
  wid=waittitle('CipherSMS - test.sms');focus(wid)
  for i in range(6):
@@ -68,17 +75,19 @@ try:
   dlg=openrom(wid);focus(dlg);time.sleep(.3);key('Escape',delay=.6)
   if visible('Load Sega Master System ROM'):cancel_dialog(dlg)
   accepted('Load Sega Master System ROM','CipherSMS - '+rom2.name);print('cancelled and closed',i,flush=True)
- focus(wid);menu(450,5);dlg=waittitle('Configure Output Location');focus(dlg);typepath(custom)
+ focus(wid);recording(4);dlg=waittitle('Configure Output Location');focus(dlg);typepath(custom)
  if visible('Configure Output Location'):key('Return',delay=.6)
  accepted('Configure Output Location','CipherSMS - '+rom2.name);assert f'avi "{custom}"' in config();print('folder accepted and closed',flush=True)
- focus(wid);menu(450,5);dlg=waittitle('Configure Output Location');focus(dlg);key('Escape',delay=.6)
+ focus(wid);recording(4);dlg=waittitle('Configure Output Location');focus(dlg);key('Escape',delay=.6)
  if visible('Configure Output Location'):cancel_dialog(dlg)
  accepted('Configure Output Location','CipherSMS - '+rom2.name);assert f'avi "{custom}"' in config();print('folder cancel and closed',flush=True)
- focus(wid);menu(40,2);dlg=waittitle('Load SMS BIOS');focus(dlg);key('Escape',delay=.6)
+ focus(wid);menu(32,1);dlg=waittitle('Load SMS BIOS');focus(dlg);key('Escape',delay=.6)
  if visible('Load SMS BIOS'):cancel_dialog(dlg)
  accepted('Load SMS BIOS','CipherSMS - '+rom2.name);print('BIOS cancel and closed',flush=True)
- focus(wid);menu(450,1);assert list(data.rglob('*.png'));print('game UI responsive after dialogs',flush=True)
- menu(40,7);p.wait(timeout=5);assert p.returncode==0;print('PASS: 15 native dialogs; all windows destroyed, children reaped, UI responsive',flush=True)
+ focus(wid);key('F1',True);key('Right');key('Right');
+ for _ in range(4):key('Down')
+ key('Return');time.sleep(.3);assert list(data.rglob('*.png'));print('game UI responsive after dialogs',flush=True)
+ menu(32,6);p.wait(timeout=5);assert p.returncode==0;print('PASS: 15 native dialogs; all windows destroyed, children reaped, UI responsive',flush=True)
 finally:
  if p.poll() is None:p.terminate();p.wait(timeout=5)
  logs.close()

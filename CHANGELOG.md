@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.4.1
+
+- Modernized the SDL2 frontend using CipherNES v1.3 style primitives: optional Cairo typography, system/light/dark palettes, welcome screen, status bar and panels.
+- Reorganized commands into six menus and added keyboard menu navigation and shortcut reference.
+- Added seven-category preferences with direct port/peripheral selection and hardware reset confirmation.
+- Restyled controller remapping, cheat code tools, Game Genie encoder/decoder and About. Preserved existing data paths, configuration records and host backends.
+- Preserved the byte-identical Release core and all 62 C ABI exports, state v15, and the separate portable frontend.
+- Fresh Release regression: 73/73 suites; 262/262 ROM entries matched historical RGB hashes over 225,000 frames, zero CPU faults.
+
 ## v0.4.0
 
 - Removed the desktop Configure → Enable Rewind option; rewind history is collected automatically during supported gameplay. Hold the existing Rewind binding (R by default) to use it.

@@ -105,12 +105,12 @@ with (root / 'desktop.log').open('w') as log:
         after = saved_frame()
         assert during < before - 5, (before, during)
         assert after > during + 5, (during, after)
-        # File -> Quit (same menu layout as v0.3).
+        # File -> Quit (v0.4.1 menu layout).
         info = sp.check_output(['xwininfo', '-id', hex(wid)], text=True)
         ox = int(re.search(r'Absolute upper-left X:\s+(-?\d+)', info)[1])
         oy = int(re.search(r'Absolute upper-left Y:\s+(-?\d+)', info)[1])
         click(ox + 40, oy + 19)
-        click(ox + 40, oy + 54 + 7 * 32)
+        click(ox + 40, oy + 47 + 6 * 30)
         assert process.wait(timeout=5) == 0
         settings = config.read_text().splitlines()[0].split()
         assert settings[:6] == ['settings', '1', '1', '1', '1', '3'], settings

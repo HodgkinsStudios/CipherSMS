@@ -18,3 +18,5 @@ The project source package does not include copyrighted commercial ROMs, Sega BI
 ## Desktop UI provenance
 
 The custom SDL2 desktop drawing, font, controller and capture helpers and minimal SDL declarations are adapted from the supplied CipherNES Ubuntu source (Copyright 2026 Jacob Hodgkins, MIT). The upstream notice is retained in `third_party/ciphernes_ui/LICENSE`. SMS-specific UI and host features are integrated in CipherSMS. SMS Game Genie and Pro Action Replay encodings follow the technical descriptions at [SMS Power! Game Genie](https://www.smspower.org/Development/GameGenie) and [Pro Action Replay](https://www.smspower.org/Development/ProActionReplay).
+
+The v0.4.1 desktop theme and optional Cairo cache were adapted from the supplied CipherNES v1.3 `CipherNES_Ubuntu/ui/DesktopStyle.h`; the same MIT notice applies. Cairo and GIO are optionally loaded from the system, not bundled.

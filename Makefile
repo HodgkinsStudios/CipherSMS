@@ -24,7 +24,7 @@ core: $(LIB)
 check-deps:
 	@echo 'SDL2 runtime is checked at launch (install libsdl2-2.0-0).'
 frontend: check-deps $(OUT)/CipherSMS
-$(OUT)/CipherSMS: $(UI_SRC) $(wildcard src/frontend/*.hpp) src/frontend/sdl2_minimal.h include/ciphersms/ciphersms.h $(LIB) | $(OUT)
+$(OUT)/CipherSMS: $(UI_SRC) $(wildcard src/frontend/*.hpp src/frontend/ui/*.hpp src/frontend/ui/*.inc) src/frontend/sdl2_minimal.h include/ciphersms/ciphersms.h $(LIB) | $(OUT)
 	$(CXX) $(CXXFLAGS) $(CPPFLAGS) $(UI_CFLAGS) $(UI_SRC) -o $@ -L$(OUT) -lCipherSMS -Wl,-rpath,'$$ORIGIN' $(UI_LIBS)
 $(OUT)/cp11_%: tests/cp11_%.cpp $(CORE_OBJS)
 	$(CXX) $(CXXFLAGS) $(CPPFLAGS) $< $(CORE_OBJS) -o $@ $(LDLIBS)

@@ -1,4 +1,4 @@
-# Build and validation — v0.4
+# Build and validation — v0.4.1
 
 ## Ubuntu dependencies
 
@@ -11,7 +11,7 @@ sudo apt install libsdl2-2.0-0 libgtk-3-0
 sudo apt install libx11-dev libsdl2-2.0-0
 ```
 
-The native chooser runs in a short-lived helper process and loads GTK3 dynamically (on newer Ubuntu, install `libgtk-3-0t64` if needed). Command-line ROM loading remains available without GTK3.
+The native chooser runs in a short-lived helper process and loads GTK3 dynamically (on newer Ubuntu, install `libgtk-3-0t64` if needed). Command-line ROM loading remains available without GTK3. Optional Cairo (`libcairo2`) provides proportional typography; set `CIPHERSMS_BITMAP_FONT=1` to exercise the bitmap fallback. Optional GIO detects the system color scheme at startup. No new link-time GUI dependencies.
 
 C++17, CMake 3.16 or newer and zlib are required. The source includes the emu2413 implementation; no ROMs or BIOS files are supplied.
 
@@ -59,3 +59,15 @@ xvfb-run -a -s '-screen 0 1280x800x24' python3 scripts/rewind_smoke.py /path/to/
 ```
 
 Requires Xvfb, xwininfo, libX11 and libXtst; the shared core library must be beside the desktop executable. The test uses a generated 32 KiB loop ROM, dummy audio and actual X11 key events. It reads saved states through the public core API to verify the frame count decreases during rewind and increases after release. The output directory must not already exist. This test is separate from the 73 CTest suites.
+
+## v0.4.1 desktop verification
+
+The upgraded Release build passed all 73 existing suites. The original and upgraded `libCipherSMS.so` were byte-identical in the same build environment. Source-file checksums for the core, public headers and bundled FM implementation matched. The 62 exported C API symbols matched. A fresh collection replay used the archived v0.4 RGB hashes and no screenshots; all 262 entries passed across 225,000 frames, with zero CPU faults.
+
+```bash
+python3 scripts/replay_release_hashes.py build-tests/libCipherSMS.so /path/to/collection.zip /tmp/replay.csv --workers 4
+xvfb-run -a -s '-screen 0 1280x900x24' python3 scripts/desktop_ui_smoke.py /path/to/CipherSMS /tmp/sms-desktop-test
+xvfb-run -a -s '-screen 0 1280x900x24' python3 scripts/native_chooser_smoke.py /path/to/CipherSMS /tmp/sms-native-test
+```
+
+The isolated desktop tests use generated ROM data, dummy audio and real X11 events. Output folders must not exist. Native chooser test paths should use lowercase ASCII letters, digits and hyphens (not underscores). Full physical controller, Light Phaser/paddle/Sports Pad, monitor, audio and low-power PC validation remains manual.
