@@ -1,0 +1,221 @@
+model,standard,suite,test,baseline,candidate
+SMS1,NTSC,data,Normal read/write,PASS,PASS
+SMS1,NTSC,data,Read after code1 write,PASS,PASS
+SMS1,NTSC,data,Read after code2 write,PASS,PASS
+SMS1,NTSC,data,Read after code3 write,PASS,PASS
+SMS1,NTSC,data,Write after code0 write,PASS,PASS
+SMS1,NTSC,data,Write after code2 write,PASS,PASS
+SMS1,NTSC,data,Write after code3 write,PASS,PASS
+SMS1,NTSC,data,Mixed read/write,PASS,PASS
+SMS1,NTSC,data,VRAM write sets VDP buffer,PASS,PASS
+SMS1,NTSC,data,CRAM write sets VDP buffer,PASS,PASS
+SMS1,NTSC,data,1-byte write sets read address,PASS,PASS
+SMS1,NTSC,data,1-byte write sets write address,PASS,PASS
+SMS1,NTSC,data,1-byte write keeps write mode,PASS,PASS
+SMS1,NTSC,data,Address wraps at 3FFF,PASS,PASS
+SMS1,NTSC,data,VRAM and CRAM share address,PASS,PASS
+SMS1,NTSC,data,Read control resets latch,PASS,PASS
+SMS1,NTSC,data,Read data resets latch,PASS,PASS
+SMS1,NTSC,data,Write data resets latch,PASS,PASS
+SMS1,NTSC,data,Unused registers no effect,PASS,PASS
+SMS1,NTSC,misc,V-counter values,PASS,PASS
+SMS1,NTSC,misc,H-counter keeps value,PASS,PASS
+SMS1,NTSC,misc,HC changes on TH 0->1,PASS,PASS
+SMS1,NTSC,misc,H-counter correct,PASS,PASS
+SMS1,NTSC,misc,V-counter change time,PASS,PASS
+SMS1,NTSC,misc,VDP register mirrors,PASS,PASS
+SMS1,NTSC,misc,VDP data mirrors,PASS,PASS
+SMS1,NTSC,misc,VDP control mirrors,PASS,PASS
+SMS1,NTSC,misc,V-counter mirrors,PASS,PASS
+SMS1,NTSC,misc,H-counter mirrors,PASS,PASS
+SMS1,NTSC,misc,Frame IRQ VCount,PASS,PASS
+SMS1,NTSC,misc,Frame IRQ HCount,PASS,PASS
+SMS1,NTSC,misc,Line IRQ VCount,PASS,PASS
+SMS1,NTSC,misc,Line IRQ HCount,PASS,PASS
+SMS1,NTSC,misc,VINT flag HCount,PASS,PASS
+SMS1,NTSC,misc,VINT flag retained,PASS,PASS
+SMS1,NTSC,sprite,No sprite collision,PASS,PASS
+SMS1,NTSC,sprite,Display off no collision,PASS,PASS
+SMS1,NTSC,sprite,9th sprite no collision,PASS,PASS
+SMS1,NTSC,sprite,Transparent pixel no collision,PASS,PASS
+SMS1,NTSC,sprite,Offscreen X no collision,PASS,PASS
+SMS1,NTSC,sprite,Offscreen Y collision,FAIL,FAIL
+SMS1,NTSC,sprite,Sprite collision,PASS,PASS
+SMS1,NTSC,sprite,Collision flag retained in vblank,PASS,PASS
+SMS1,NTSC,sprite,Collision behind tile,PASS,PASS
+SMS1,NTSC,sprite,Collision correct line,PASS,PASS
+SMS1,NTSC,sprite,Collision many lines,PASS,PASS
+SMS1,NTSC,sprite,Collision correct HCount,PASS,PASS
+SMS1,NTSC,sprite,No sprite overflow,PASS,PASS
+SMS1,NTSC,sprite,Display off sprite overflow,PASS,PASS
+SMS1,NTSC,sprite,Offscreen Y no overflow,PASS,PASS
+SMS1,NTSC,sprite,Sprite overflow,PASS,PASS
+SMS1,NTSC,sprite,Overflow flag retained in vblank,PASS,PASS
+SMS1,NTSC,sprite,Overflow correct line,PASS,PASS
+SMS1,NTSC,sprite,Overflow many lines,PASS,PASS
+SMS1,NTSC,sprite,Overflow correct HCount,PASS,PASS
+SMS1,PAL,data,Normal read/write,PASS,PASS
+SMS1,PAL,data,Read after code1 write,PASS,PASS
+SMS1,PAL,data,Read after code2 write,PASS,PASS
+SMS1,PAL,data,Read after code3 write,PASS,PASS
+SMS1,PAL,data,Write after code0 write,PASS,PASS
+SMS1,PAL,data,Write after code2 write,PASS,PASS
+SMS1,PAL,data,Write after code3 write,PASS,PASS
+SMS1,PAL,data,Mixed read/write,PASS,PASS
+SMS1,PAL,data,VRAM write sets VDP buffer,PASS,PASS
+SMS1,PAL,data,CRAM write sets VDP buffer,PASS,PASS
+SMS1,PAL,data,1-byte write sets read address,PASS,PASS
+SMS1,PAL,data,1-byte write sets write address,PASS,PASS
+SMS1,PAL,data,1-byte write keeps write mode,PASS,PASS
+SMS1,PAL,data,Address wraps at 3FFF,PASS,PASS
+SMS1,PAL,data,VRAM and CRAM share address,PASS,PASS
+SMS1,PAL,data,Read control resets latch,PASS,PASS
+SMS1,PAL,data,Read data resets latch,PASS,PASS
+SMS1,PAL,data,Write data resets latch,PASS,PASS
+SMS1,PAL,data,Unused registers no effect,PASS,PASS
+SMS1,PAL,misc,V-counter values,PASS,PASS
+SMS1,PAL,misc,H-counter keeps value,PASS,PASS
+SMS1,PAL,misc,HC changes on TH 0->1,PASS,PASS
+SMS1,PAL,misc,H-counter correct,PASS,PASS
+SMS1,PAL,misc,V-counter change time,PASS,PASS
+SMS1,PAL,misc,VDP register mirrors,PASS,PASS
+SMS1,PAL,misc,VDP data mirrors,PASS,PASS
+SMS1,PAL,misc,VDP control mirrors,PASS,PASS
+SMS1,PAL,misc,V-counter mirrors,PASS,PASS
+SMS1,PAL,misc,H-counter mirrors,PASS,PASS
+SMS1,PAL,misc,Frame IRQ VCount,PASS,PASS
+SMS1,PAL,misc,Frame IRQ HCount,PASS,PASS
+SMS1,PAL,misc,Line IRQ VCount,PASS,PASS
+SMS1,PAL,misc,Line IRQ HCount,PASS,PASS
+SMS1,PAL,misc,VINT flag HCount,PASS,PASS
+SMS1,PAL,misc,VINT flag retained,PASS,PASS
+SMS1,PAL,sprite,No sprite collision,PASS,PASS
+SMS1,PAL,sprite,Display off no collision,PASS,PASS
+SMS1,PAL,sprite,9th sprite no collision,PASS,PASS
+SMS1,PAL,sprite,Transparent pixel no collision,PASS,PASS
+SMS1,PAL,sprite,Offscreen X no collision,PASS,PASS
+SMS1,PAL,sprite,Offscreen Y collision,FAIL,FAIL
+SMS1,PAL,sprite,Sprite collision,PASS,PASS
+SMS1,PAL,sprite,Collision flag retained in vblank,PASS,PASS
+SMS1,PAL,sprite,Collision behind tile,PASS,PASS
+SMS1,PAL,sprite,Collision correct line,PASS,PASS
+SMS1,PAL,sprite,Collision many lines,PASS,PASS
+SMS1,PAL,sprite,Collision correct HCount,PASS,PASS
+SMS1,PAL,sprite,No sprite overflow,PASS,PASS
+SMS1,PAL,sprite,Display off sprite overflow,PASS,PASS
+SMS1,PAL,sprite,Offscreen Y no overflow,PASS,PASS
+SMS1,PAL,sprite,Sprite overflow,PASS,PASS
+SMS1,PAL,sprite,Overflow flag retained in vblank,PASS,PASS
+SMS1,PAL,sprite,Overflow correct line,PASS,PASS
+SMS1,PAL,sprite,Overflow many lines,PASS,PASS
+SMS1,PAL,sprite,Overflow correct HCount,PASS,PASS
+SMS2,NTSC,data,Normal read/write,PASS,PASS
+SMS2,NTSC,data,Read after code1 write,PASS,PASS
+SMS2,NTSC,data,Read after code2 write,PASS,PASS
+SMS2,NTSC,data,Read after code3 write,PASS,PASS
+SMS2,NTSC,data,Write after code0 write,PASS,PASS
+SMS2,NTSC,data,Write after code2 write,PASS,PASS
+SMS2,NTSC,data,Write after code3 write,PASS,PASS
+SMS2,NTSC,data,Mixed read/write,PASS,PASS
+SMS2,NTSC,data,VRAM write sets VDP buffer,PASS,PASS
+SMS2,NTSC,data,CRAM write sets VDP buffer,PASS,PASS
+SMS2,NTSC,data,1-byte write sets read address,PASS,PASS
+SMS2,NTSC,data,1-byte write sets write address,PASS,PASS
+SMS2,NTSC,data,1-byte write keeps write mode,PASS,PASS
+SMS2,NTSC,data,Address wraps at 3FFF,PASS,PASS
+SMS2,NTSC,data,VRAM and CRAM share address,PASS,PASS
+SMS2,NTSC,data,Read control resets latch,PASS,PASS
+SMS2,NTSC,data,Read data resets latch,PASS,PASS
+SMS2,NTSC,data,Write data resets latch,PASS,PASS
+SMS2,NTSC,data,Unused registers no effect,PASS,PASS
+SMS2,NTSC,misc,V-counter values,PASS,PASS
+SMS2,NTSC,misc,H-counter keeps value,PASS,PASS
+SMS2,NTSC,misc,HC changes on TH 0->1,PASS,PASS
+SMS2,NTSC,misc,H-counter correct,PASS,PASS
+SMS2,NTSC,misc,V-counter change time,PASS,PASS
+SMS2,NTSC,misc,VDP register mirrors,PASS,PASS
+SMS2,NTSC,misc,VDP data mirrors,PASS,PASS
+SMS2,NTSC,misc,VDP control mirrors,PASS,PASS
+SMS2,NTSC,misc,V-counter mirrors,PASS,PASS
+SMS2,NTSC,misc,H-counter mirrors,PASS,PASS
+SMS2,NTSC,misc,Frame IRQ VCount,PASS,PASS
+SMS2,NTSC,misc,Frame IRQ HCount,PASS,PASS
+SMS2,NTSC,misc,Line IRQ VCount,PASS,PASS
+SMS2,NTSC,misc,Line IRQ HCount,PASS,PASS
+SMS2,NTSC,misc,VINT flag HCount,PASS,PASS
+SMS2,NTSC,misc,VINT flag retained,PASS,PASS
+SMS2,NTSC,sprite,No sprite collision,PASS,PASS
+SMS2,NTSC,sprite,Display off no collision,PASS,PASS
+SMS2,NTSC,sprite,9th sprite no collision,PASS,PASS
+SMS2,NTSC,sprite,Transparent pixel no collision,PASS,PASS
+SMS2,NTSC,sprite,Offscreen X no collision,PASS,PASS
+SMS2,NTSC,sprite,Offscreen Y collision,FAIL,FAIL
+SMS2,NTSC,sprite,Sprite collision,PASS,PASS
+SMS2,NTSC,sprite,Collision flag retained in vblank,PASS,PASS
+SMS2,NTSC,sprite,Collision behind tile,PASS,PASS
+SMS2,NTSC,sprite,Collision correct line,PASS,PASS
+SMS2,NTSC,sprite,Collision many lines,PASS,PASS
+SMS2,NTSC,sprite,Collision correct HCount,PASS,PASS
+SMS2,NTSC,sprite,No sprite overflow,PASS,PASS
+SMS2,NTSC,sprite,Display off sprite overflow,PASS,PASS
+SMS2,NTSC,sprite,Offscreen Y no overflow,PASS,PASS
+SMS2,NTSC,sprite,Sprite overflow,PASS,PASS
+SMS2,NTSC,sprite,Overflow flag retained in vblank,PASS,PASS
+SMS2,NTSC,sprite,Overflow correct line,PASS,PASS
+SMS2,NTSC,sprite,Overflow many lines,PASS,PASS
+SMS2,NTSC,sprite,Overflow correct HCount,PASS,PASS
+SMS2,PAL,data,Normal read/write,PASS,PASS
+SMS2,PAL,data,Read after code1 write,PASS,PASS
+SMS2,PAL,data,Read after code2 write,PASS,PASS
+SMS2,PAL,data,Read after code3 write,PASS,PASS
+SMS2,PAL,data,Write after code0 write,PASS,PASS
+SMS2,PAL,data,Write after code2 write,PASS,PASS
+SMS2,PAL,data,Write after code3 write,PASS,PASS
+SMS2,PAL,data,Mixed read/write,PASS,PASS
+SMS2,PAL,data,VRAM write sets VDP buffer,PASS,PASS
+SMS2,PAL,data,CRAM write sets VDP buffer,PASS,PASS
+SMS2,PAL,data,1-byte write sets read address,PASS,PASS
+SMS2,PAL,data,1-byte write sets write address,PASS,PASS
+SMS2,PAL,data,1-byte write keeps write mode,PASS,PASS
+SMS2,PAL,data,Address wraps at 3FFF,PASS,PASS
+SMS2,PAL,data,VRAM and CRAM share address,PASS,PASS
+SMS2,PAL,data,Read control resets latch,PASS,PASS
+SMS2,PAL,data,Read data resets latch,PASS,PASS
+SMS2,PAL,data,Write data resets latch,PASS,PASS
+SMS2,PAL,data,Unused registers no effect,PASS,PASS
+SMS2,PAL,misc,V-counter values,PASS,PASS
+SMS2,PAL,misc,H-counter keeps value,PASS,PASS
+SMS2,PAL,misc,HC changes on TH 0->1,PASS,PASS
+SMS2,PAL,misc,H-counter correct,PASS,PASS
+SMS2,PAL,misc,V-counter change time,PASS,PASS
+SMS2,PAL,misc,VDP register mirrors,PASS,PASS
+SMS2,PAL,misc,VDP data mirrors,PASS,PASS
+SMS2,PAL,misc,VDP control mirrors,PASS,PASS
+SMS2,PAL,misc,V-counter mirrors,PASS,PASS
+SMS2,PAL,misc,H-counter mirrors,PASS,PASS
+SMS2,PAL,misc,Frame IRQ VCount,PASS,PASS
+SMS2,PAL,misc,Frame IRQ HCount,PASS,PASS
+SMS2,PAL,misc,Line IRQ VCount,PASS,PASS
+SMS2,PAL,misc,Line IRQ HCount,PASS,PASS
+SMS2,PAL,misc,VINT flag HCount,PASS,PASS
+SMS2,PAL,misc,VINT flag retained,PASS,PASS
+SMS2,PAL,sprite,No sprite collision,PASS,PASS
+SMS2,PAL,sprite,Display off no collision,PASS,PASS
+SMS2,PAL,sprite,9th sprite no collision,PASS,PASS
+SMS2,PAL,sprite,Transparent pixel no collision,PASS,PASS
+SMS2,PAL,sprite,Offscreen X no collision,PASS,PASS
+SMS2,PAL,sprite,Offscreen Y collision,FAIL,FAIL
+SMS2,PAL,sprite,Sprite collision,PASS,PASS
+SMS2,PAL,sprite,Collision flag retained in vblank,PASS,PASS
+SMS2,PAL,sprite,Collision behind tile,PASS,PASS
+SMS2,PAL,sprite,Collision correct line,PASS,PASS
+SMS2,PAL,sprite,Collision many lines,PASS,PASS
+SMS2,PAL,sprite,Collision correct HCount,PASS,PASS
+SMS2,PAL,sprite,No sprite overflow,PASS,PASS
+SMS2,PAL,sprite,Display off sprite overflow,PASS,PASS
+SMS2,PAL,sprite,Offscreen Y no overflow,PASS,PASS
+SMS2,PAL,sprite,Sprite overflow,PASS,PASS
+SMS2,PAL,sprite,Overflow flag retained in vblank,PASS,PASS
+SMS2,PAL,sprite,Overflow correct line,PASS,PASS
+SMS2,PAL,sprite,Overflow many lines,PASS,PASS
+SMS2,PAL,sprite,Overflow correct HCount,PASS,PASS

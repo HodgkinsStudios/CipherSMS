@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.4.3
+
+- Correct SMS1 legacy Graphics II pattern and colour table masking, sprite vertical wrap ordering and legacy sprite overflow evaluation during display blanking.
+- Add optional measured VDP RGB presentation for SMS1/SMS2, retaining linear RGB by default.
+- Correct PSG reset latch; add raw single-ended DAC groundwork, reject invalid audio states and validate FM register addresses.
+- Add optional experimental desktop AC-coupled playback; raw PCM, recordings and save states remain unchanged.
+- Correct nested NMI IFF2 preservation and RETN/RETI interrupt-boundary acceptance.
+- Refine absolute Sports Pad timing and coordinate sampling.
+- Expand regression coverage to 82 suites; preserve all 262 reviewed startup entries and initial PCM comparisons in the CP009 hardware baseline.
+- Retain public C ABI v1, save-state v15 and the v0.4.2 user-data layout. See [validation](docs/VALIDATION_043.md) for test scope and outstanding limitations.
+
 ## v0.4.2
 
 - Centralized both frontends’ generated data paths under `~/.local/share/HodgkinsStudios/CipherSMS/` by default; retained absolute XDG and explicit output overrides.

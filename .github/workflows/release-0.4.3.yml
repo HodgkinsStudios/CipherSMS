@@ -1,16 +1,22 @@
-name: CipherSMS v0.4.2 pre-release
+name: CipherSMS v0.4.3 pre-release
 
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/prerelease-0.4.2.yml']
+    paths: ['.github/workflows/release-0.4.3.yml']
   workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish v0.4.3 as a GitHub pre-release after validation (otherwise build artifacts only)'
+        type: boolean
+        required: true
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: ciphersms-v0.4.2-prerelease
+  group: ciphersms-v0.4.3-release
   cancel-in-progress: false
 
 jobs:
@@ -23,30 +29,32 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential cmake zlib1g-dev libx11-dev zip libsdl2-2.0-0
+          sudo apt-get install -y build-essential cmake zlib1g-dev libx11-dev zip unzip python3 libsdl2-2.0-0
       - name: Build Release
         run: |
-          grep -Fx 'project(CipherSMS VERSION 0.4.2 LANGUAGES C CXX)' CMakeLists.txt
+          grep -Fx 'project(CipherSMS VERSION 0.4.3 LANGUAGES C CXX)' CMakeLists.txt
           cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release -DCIPHERSMS_BUILD_FRONTEND=ON -DCIPHERSMS_BUILD_TESTS=ON -DCIPHERSMS_BUILD_PORTABLE=ON -DCIPHERSMS_PORTABLE_X11=ON
           cmake --build build-release --parallel 2
       - name: Run all regression suites and storage smoke tests
         run: |
-          ctest --test-dir build-release -N | grep -E 'Total Tests: 73$'
+          ctest --test-dir build-release -N | grep -E 'Total Tests: 82$'
           ctest --test-dir build-release --output-on-failure --parallel 2
+          nm -D --defined-only build-release/libCipherSMS.so | awk '$3 ~ /^ciphersms_/ {print $3}' | LC_ALL=C sort > /tmp/ciphersms-abi.txt
+          diff -u docs/ABI_SYMBOLS_043.txt /tmp/ciphersms-abi.txt
           python3 scripts/portable_test.py build-release/CipherSMS_Portable
           python3 scripts/data_paths_smoke.py build-release/CipherSMS
       - name: Package Linux x86-64
         run: |
-          bash scripts/package_linux_prerelease.sh build-release release
-          unzip -t release/CipherSMS_0.4.2_Linux_x86_64.zip
+          bash scripts/package_linux_release.sh build-release release
+          unzip -t release/CipherSMS_0.4.3_Linux_x86_64.zip
           (cd release && sha256sum -c SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         with:
-          name: CipherSMS-0.4.2-linux-x86_64
+          name: CipherSMS-0.4.3-linux-x86_64
           path: release/*
           if-no-files-found: error
   publish:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.publish == true)
     needs: build
     runs-on: ubuntu-22.04
     timeout-minutes: 10
@@ -56,7 +64,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: CipherSMS-0.4.2-linux-x86_64
+          name: CipherSMS-0.4.3-linux-x86_64
           path: release
       - name: Publish pre-release
         env:
@@ -64,7 +72,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          tag=v0.4.2
+          tag=v0.4.3
           (cd release && sha256sum -c SHA256SUMS.txt)
           if gh release view "$tag" >/dev/null 2>&1; then
             echo 'A release already exists; refusing to overwrite it.' >&2
@@ -74,6 +82,6 @@ jobs:
           if git show-ref --verify --quiet "refs/tags/$tag"; then
             test "$(git rev-parse "$tag^{commit}")" = "$GITHUB_SHA"
           fi
-          gh release create "$tag" release/CipherSMS_0.4.2_Linux_x86_64.zip release/SHA256SUMS.txt \
-            --target "$GITHUB_SHA" --title 'CipherSMS v0.4.2 Pre-release' \
-            --prerelease --notes-file docs/PRERELEASE_042.md
+          gh release create "$tag" release/CipherSMS_0.4.3_Linux_x86_64.zip release/SHA256SUMS.txt \
+            --target "$GITHUB_SHA" --title 'CipherSMS v0.4.3 Pre-release' --prerelease \
+            --notes-file docs/RELEASE_043.md

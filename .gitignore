@@ -57,3 +57,7 @@ __pycache__/
 # Generated diagnostic outputs (when using local output folders)
 *.wav
 *.ppm
+
+# Private checkpoint material (keep outside the public repository)
+docs/audit/
+checkpoint-private/

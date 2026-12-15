@@ -139,14 +139,17 @@ struct Psg {
     std::array<Word,4> tonePeriods{};
     std::array<Byte,4> volume{{15,15,15,15}};
     std::uint32_t noiseLfsr=0x8000;
-    Byte latchedChannel=0;
-    bool latchedVolume=false;
+    Byte latchedChannel=1;
+    bool latchedVolume=true;
     std::array<int,4> counters{{1,1,1,1}};
     std::array<bool,4> wave{{true,true,true,true}};
     int divider=0;
     void clock(int cpuCycles);
     std::int16_t sample() const;
     std::int16_t sampleMasked(unsigned mask) const;
+    // Single-ended, normalized PSG DAC code before analog output coupling.
+    // 0..32768; independent of host PCM gain/polarity and board response.
+    std::uint16_t rawDac(unsigned mask=15) const;
     void reset();
     void write(Byte);
 };

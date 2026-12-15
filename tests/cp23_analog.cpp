@@ -18,8 +18,11 @@ int main(){
     for(int k=0;k<4;++k){m.writePort(0x3f,k&1?high:low);m.clockDevices(k?((freq*40ull+999999)/1000000):((freq*80ull+999999)/1000000));assert((pins(m,port)&15)==k+1);}
     m.writePort(0x3f,low);m.clockDevices((freq*80ull+999999)/1000000);assert((pins(m,port)&15)==0);
     assert(m.setAnalogDevice(port,AnalogDevice::SportsAbsolute));assert(m.moveSportsPad(port,0x56,0x78));
-    m.clockDevices((5ull*freq+9999)/10000);assert((pins(m,port)&0x3c)==0x34);
-    for(int i=1;i<=4;++i){m.clockDevices((freq+9999)/10000);assert((pins(m,port)&15)==i+4);}
+    assert((pins(m,port)&0x3c)==0x34);
+    // Measured JP absolute protocol: sample inside each timed symbol.
+    // Cumulative sample times (us) 69,113,157,201: Xhi/Xlo/Yhi/Ylo.
+    unsigned elapsed=0;const unsigned times[]={69,113,157,201};
+    for(int i=0;i<4;++i){unsigned next=(freq*std::uint64_t(times[i])+999999)/1000000;m.clockDevices(next-elapsed);elapsed=next;assert((pins(m,port)&15)==i+5);}
     assert(m.setLightPhaser(port,true));assert(!m.setPaddlePosition(port,12));assert(!m.moveSportsPad(port,1,2));
     assert(m.setAnalogDevice(port,AnalogDevice::Paddle));assert(!m.setLightPhaserAim(port,1,1,true));
     m.reset();assert(pins(m,port)==0x10);

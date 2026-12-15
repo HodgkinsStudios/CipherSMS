@@ -49,6 +49,10 @@ void patternRow(const Vdp& v,int tile,int row,bool sprite,bool flip,std::array<B
     }
     for(unsigned x=0;x<8;++x)out[flip?7-x:x]=Byte((pixels>>(4*x))&15);
 }
+// SAT Y is a stored coordinate one line before the first sprite row.
+// The wrap threshold applies to the stored byte, not the adjusted Y.
+// In particular $EF is below the wrap threshold even for 32-line sprites.
+int spriteTop(Byte raw){return int(raw)+1-(raw>=0xf0?256:0);}
 unsigned spriteAttributeAddress(const Vdp& v,int n){
     const unsigned base=(unsigned(v.regs[5]&0x7e)<<7);
     return base+((v.isSms1() && !(v.regs[5]&1))?0:0x80)+n*2;
@@ -112,7 +116,7 @@ bool Vdp::spriteOverflowAt(int y) const {
     for(int n=0;n<64;++n){
         const Byte syraw=vram[(sat+n)&0x3fff];
         if(terminator && syraw==0xd0)break;
-        int sy=int(syraw)+1;if(sy>=240)sy-=256;
+        const int sy=spriteTop(syraw);
         if(y>=sy&&y<sy+size && ++found>8)return true;
     }
     return false;
@@ -133,7 +137,7 @@ void Vdp::prepareSpriteLine(int y){
     for(int n=0;n<64;++n){
         const Byte syraw=vram[(sat+n)&0x3fff];
         if(terminator && syraw==0xd0)break;
-        int sy=int(syraw)+1;if(sy>=240)sy-=256;
+        const int sy=spriteTop(syraw);
         if(y<sy || y>=sy+height)continue;
         if(spriteCandidateCount==8){status|=0x40;break;}
         spriteCandidates[spriteCandidateCount++]={Byte(n),Byte((y-sy)/zoom)};
@@ -363,16 +367,14 @@ void Vdp::renderMode4Pixels(int y,bool latchStatus){
     for(int n=0;n<64;++n){
         const Byte syraw=vram[(sat+n)&0x3fff];
         if(terminator && syraw==0xd0)break; // 192-line terminator only.
-        int sy=int(syraw)+1;
-        if(sy>=240)sy-=256;
+        const int sy=spriteTop(syraw);
         if(y<sy||y>=sy+height)continue;
         if(onLine==8){if(latchStatus)status|=0x40;break;}
         selected[onLine++]=n;
     }
     if(displayEnabled)for(int j=0;j<onLine;++j){
         const int n=selected[j];
-        int sy=int(vram[(sat+n)&0x3fff])+1;
-        if(sy>=240)sy-=256;
+        const int sy=spriteTop(vram[(sat+n)&0x3fff]);
         const unsigned attr=spriteAttributeAddress(*this,n);
         const int xraw=vram[attr];
         const Byte tileRaw=vram[attr+1];
@@ -401,14 +403,14 @@ void Vdp::renderLegacyScanline(int y){
     const auto palette=[&](unsigned c){return rgb(legacyPalette[(c&15)?(c&15):backdropIndex]);};
     const std::uint32_t backdrop=palette(backdropIndex);
     std::fill(dst,dst+Width,backdrop);
-    if(!(regs[1]&0x40))return;
+    const bool displayEnabled=(regs[1]&0x40)!=0;
     const bool text=(regs[1]&0x10)!=0;
     const bool graphicII=(regs[0]&0x02)!=0;
     const bool multicolor=(regs[1]&0x08)!=0;
     const unsigned nameBase=(unsigned(regs[2]&0x0f)<<10)&0x3fff;
     const unsigned patternBase=(unsigned(regs[4]&7)<<11)&0x3fff;
     const unsigned colorBase=(unsigned(regs[3])<<6)&0x3fff;
-    for(int x=0;x<Width;++x){
+    if(displayEnabled)for(int x=0;x<Width;++x){
         if(text&&(x<8||x>=248))continue;
         const int sx=text?x-8:x;
         const int col=sx/(text?6:8);
@@ -423,10 +425,14 @@ void Vdp::renderLegacyScanline(int y){
             continue;
         }
         if(graphicII){
-            // Graphics II selects separate pattern/color thirds for each 64-line band.
-            const unsigned band=unsigned(y/64)*0x800;
-            patternAddress=(unsigned(regs[4]&4)*0x800+band+tile*8+py)&0x3fff;
-            const unsigned ca=(unsigned(regs[3]&0x80)*64+band+tile*8+py)&0x3fff;
+            // Graphics II: early 315-5124 table-register mask bits gate
+            // the character-row address. Retain the later 315-5246
+            // full-table behavior pending independent later-chip tests.
+            const unsigned index=(unsigned(y/64)<<11)|(tile<<3)|unsigned(py);
+            const unsigned patternMask=isSms1()?(0x7ffu|(unsigned(regs[4]&3)<<11)):0x1fffu;
+            const unsigned colorMask=isSms1()?(0x3fu|(unsigned(regs[3]&0x7f)<<6)):0x1fffu;
+            patternAddress=(unsigned(regs[4]&4)<<11)|(index&patternMask);
+            const unsigned ca=(unsigned(regs[3]&0x80)<<6)|(index&colorMask);
             const Byte color=vram[ca];fg=color>>4;bg=color&15;
         }else if(multicolor){
             const Byte color=vram[(patternBase+tile*8+((y/4)&7))&0x3fff];
@@ -450,7 +456,7 @@ void Vdp::renderLegacyScanline(int y){
         const unsigned sa=(sat+n*4)&0x3fff;
         const Byte syraw=vram[sa];
         if(syraw==0xd0)break;
-        int sy=int(syraw)+1;if(sy>=240)sy-=256;
+        const int sy=spriteTop(syraw);
         if(y<sy||y>=sy+size*zoom)continue;
         if(++accepted>4){
             // In legacy modes only, status bits 0-4 identify the first
@@ -459,6 +465,9 @@ void Vdp::renderLegacyScanline(int y){
             status|=0x40;
             break;
         }
+        // Search consumes entries with blanked output; only shifting and
+        // collision are gated by display enable (reference model).
+        if(!displayEnabled)continue;
         const Byte xraw=vram[(sa+1)&0x3fff];
         const Byte tile=vram[(sa+2)&0x3fff];
         const Byte attribute=vram[(sa+3)&0x3fff];

@@ -50,7 +50,7 @@ with open(root/'app.log','w') as log:
   menu(3,2,1);assert 'device 0 0 1' in cfg.read_text() # standard pad
   menu(1,4,3);assert line('settings').split()[5]=='4'
   menu(1,2);time.sleep(.4);assert list(data.rglob('*slot4.state'))
-  menu(1,3);menu(2,4);time.sleep(.3);assert list(data.rglob('*.png'))
+  menu(1,3);menu(2,4);assert line('rgb')=='rgb 1';menu(2,5);time.sleep(.3);assert list(data.rglob('*.png'));menu(2,4);assert line('rgb')=='rgb 0'
   # Video and TAS commands use the same existing host backends.
   menu(4,0,0);time.sleep(.5);menu(4,0,1);assert list(data.rglob('*.avi'))
   menu(4,1,0);time.sleep(.5);menu(4,1,1);assert list(data.rglob('*.tas'))
@@ -67,6 +67,6 @@ with open(root/'app.log','w') as log:
   base=cfg.parent.parent
   for folder,pattern in [('SaveState','*.state'),('Screenshots','*.png'),('Videos','*.avi'),('TAS','*.tas'),('Cheats','*.txt'),('Saves','*.sav')]:assert list((base/folder).glob(pattern)),folder
   assert not list(launch.iterdir()),list(launch.iterdir())
-  print('PASS: themes/status persistence, direct ports, hardware confirmation/cancel, slot/save/load, screenshot, AVI, TAS, PAR cheat storage, input remap, fullscreen cycle, resize, preferences/shortcuts/about, keyboard menus, legacy settings')
+  print('PASS: measured RGB toggle/persistence, themes/status persistence, direct ports, hardware confirmation/cancel, slot/save/load, screenshot, AVI, TAS, PAR cheat storage, input remap, fullscreen cycle, resize, preferences/shortcuts/about, keyboard menus, legacy settings')
  finally:
   if p.poll() is None:p.terminate();p.wait(timeout=5)

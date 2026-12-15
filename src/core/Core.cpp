@@ -206,7 +206,10 @@ void Vdp::writeControl(Byte value){
     if(code==2){if((value&0x0f)<=10)regs[value&0x0f]=firstControl;}
     else if(code==0){requestAccess(AccessKind::Read,address);address=(address+1)&0x3fff;}
 }
-void Psg::reset(){tonePeriods.fill(0);volume.fill(15);noiseLfsr=0x8000;latchedChannel=0;latchedVolume=false;
+void Psg::reset(){tonePeriods.fill(0);volume.fill(15);noiseLfsr=0x8000;
+    // Sega integrated PSG powers up with register 3 (tone channel 1 volume) latched.
+    // Hardware tests by Nemesis, documented in MAME 0.166.
+    latchedChannel=1;latchedVolume=true;
     counters.fill(1);wave.fill(true);divider=0;}
 void Psg::write(Byte value){
     if(value&0x80){
@@ -506,15 +509,37 @@ void Machine::analogThTransition(unsigned port,bool high){
 void Machine::clockAnalog(int cycles){
     const unsigned freq=videoStandard==VideoStandard::PAL?3546893u:3579545u;
     for(auto& a:analog_){
-        if(a.device==AnalogDevice::Paddle||a.device==AnalogDevice::SportsAbsolute){
-            // Paddle 62.5 us per nibble; absolute Sports Pad 100 us per
-            // symbol provisional, pending hardware measurements.
-            const unsigned rate=a.device==AnalogDevice::Paddle?16000:10000;
-            const auto sum=std::uint64_t(a.clockPhase)+std::uint64_t(cycles)*rate;
-            const auto ticks=sum/freq;a.clockPhase=sum%freq;
-            const unsigned count=a.device==AnalogDevice::Paddle?2:5;
-            if(a.device==AnalogDevice::SportsAbsolute && ticks>=count-a.phase){a.latchedX=a.x;a.latchedY=a.y;}
-            a.phase=Byte((a.phase+ticks)%count);
+        if(a.device==AnalogDevice::Paddle){
+            // Paddle: 62.5 us per nibble (unchanged).
+            const auto sum=std::uint64_t(a.clockPhase)+std::uint64_t(cycles)*16000;
+            a.clockPhase=sum%freq;a.phase=Byte((a.phase+sum/freq)%2);
+        }else if(a.device==AnalogDevice::SportsAbsolute){
+            // Japanese Sports Pad logic-analyzer measurements: TL/TR button
+            // marker ~50 us, X-high ~38, X-low ~50, Y-high ~38, Y-low ~50.
+            // https://www.smspower.org/forums/17435-JPSportsPad
+            // Export absolute-mode capture ~238 us per group (variance):
+            // https://www.smspower.org/forums/20657-SportsPadInvestigation
+            // Explicit host-selected absolute mode retains the common JP-like
+            // timing profile; do not infer controller model from console region.
+            // clockPhase is the same normalized within-symbol fraction (<freq)
+            // as v15 saves. Convert the residual fractional T-state when rates
+            // change, ensuring identical results for any device-clock slicing.
+            constexpr unsigned rate[5]={20000,26316,20000,26316,20000};
+            unsigned remaining=unsigned(cycles);
+            while(remaining){
+                const unsigned oldRate=rate[a.phase];
+                const unsigned until=(freq-a.clockPhase+oldRate-1)/oldRate;
+                const unsigned step=std::min(remaining,until);
+                a.clockPhase+=step*oldRate;remaining-=step;
+                if(a.clockPhase>=freq){
+                    const unsigned residual=a.clockPhase-freq;
+                    a.phase=Byte((a.phase+1)%5);
+                    a.clockPhase=unsigned(std::uint64_t(residual)*rate[a.phase]/oldRate);
+                    // Freeze a coherent X/Y pair for the complete four-nibble
+                    // coordinate report, beginning just after the marker.
+                    if(a.phase==1){a.latchedX=a.x;a.latchedY=a.y;}
+                }
+            }
         }else if(a.device==AnalogDevice::SportsRelative){
             if(a.delay){if(unsigned(cycles)>=a.delay){a.delay=0;a.nibble=a.pendingNibble;}else a.delay-=cycles;}
             const unsigned timeout=(freq+499)/500; // provisional 2 ms rearm

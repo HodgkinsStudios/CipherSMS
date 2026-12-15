@@ -142,6 +142,14 @@ CIPHERSMS_API void ciphersms_get_cpu_state(const ciphersms_handle*,ciphersms_cpu
 /* Returned buffer is owned by core. Do not free; valid until machine destruction.
    Width always 256; height returned via height pointer can be 192/224/240.
    Stride is width pixels; 0xAARRGGBB native uint32_t. Legacy/Mode 4 experimental. */
+/* Presentation RGB transfer function. LINEAR (default) preserves exact RGB222
+   expansion; MEASURED approximates revision-specific VDP output voltages.
+   Host-only: no reset, no state serialization, no optical/input timing changes.
+   Both modes return library-owned ARGB pixels valid until another framebuffer
+   call or machine change. Select before capturing/recording. */
+enum ciphersms_rgb_output { CIPHERSMS_RGB_LINEAR=0, CIPHERSMS_RGB_MEASURED=1 };
+CIPHERSMS_API int ciphersms_set_rgb_output(ciphersms_handle*,int mode);
+CIPHERSMS_API int ciphersms_get_rgb_output(const ciphersms_handle*);
 CIPHERSMS_API const uint32_t* ciphersms_framebuffer(const ciphersms_handle*,uint32_t* width,uint32_t* height);
 #ifdef __cplusplus
 }

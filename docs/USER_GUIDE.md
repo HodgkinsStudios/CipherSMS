@@ -1,4 +1,4 @@
-# CipherSMS desktop — v0.4.2
+# CipherSMS desktop — v0.4.3
 
 Launch `./build_emulator.sh` then `./build-emulator/CipherSMS`, or pass a ROM path on the command line. The custom SDL2 desktop is adapted from CipherNES: modern system/light/dark themes, optional Cairo typography, panels, fullscreen switching and input capture. The native file/folder chooser uses the GTK3 runtime; no GTK3 headers are needed.
 
@@ -8,7 +8,7 @@ Launch `./build_emulator.sh` then `./build-emulator/CipherSMS`, or pass a ROM pa
 | --- | --- |
 | File | Open ROM, import optional BIOS, mount/eject card or expansion, quit |
 | Emulation | Pause/resume, reset, save/load state, slots 1–5, 100/50/25% speed |
-| View | Windowed, fullscreen, stretched fullscreen, status bar, screenshot |
+| View | Windowed, fullscreen, stretched fullscreen, status bar, measured VDP RGB, screenshot |
 | Settings | Preferences, controller configuration, port connection/peripheral selection, mute and PSG/FM channels |
 | Tools | Video recording and output settings, TAS record/replay, cheat management and Game Genie encoder/decoder |
 | Help | Keyboard shortcuts and About |
@@ -61,3 +61,11 @@ Game Genie accepts SMS/Game Gear-compatible 6- or 9-digit hexadecimal ROM codes,
 ## Portable frontend
 
 The older X11/headless frontend remains separate. Build with `./build_portable.sh x11` or `./build_portable.sh headless`; use `--help` to inspect its own flags. For compatibility limits and verification scope, see [Compatibility](COMPATIBILITY.md).
+
+### VDP RGB output
+View → Measured VDP RGB enables the optional revision-specific RGB transfer function, including nonlinear blue on SMS1. Default off preserves linear RGB222. The selection is saved in desktop.ini, does not reset or change emulated state, and closes any active AVI before switching. The portable frontend accepts `--rgb-output linear|measured`. This is a VDP-level output approximation, not CRT/composite/board calibration.
+
+Sports Pad absolute mode models the nominal Japanese-style five-symbol packet (~226 microseconds); physical variants, TH gating and power-up behavior are not fully characterized. Select the device explicitly; automatic controller-type detection is not provided.
+
+### Experimental AC-coupled desktop playback
+Settings → PSG / FM channels → AC-coupled playback (experimental) (also in Audio preferences) optionally removes sustained DC bias from live audio with a nominal 20 Hz high-pass filter. Off by default; persisted in `desktop.ini`. This applies only to desktop speaker playback of mixed PSG/FM PCM, not recordings, the portable frontend or core PCM. The cutoff is not calibrated against physical SMS hardware. Raw captures remain suitable for deterministic comparisons.

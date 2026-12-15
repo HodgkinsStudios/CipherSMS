@@ -173,7 +173,13 @@ struct Executor {
             if(z==2){adcHL(pair(p),!q);t+=15;return;}
             if(z==3){Word a=word();c.wz=Word(a+1);if(q){Word v=readWordAt(a,t+17);setPair(p,v);}else{const Word v=pair(p);writeWordAt(a,v,t+17);}t+=20;return;}
             if(z==4){const Byte v=c.a;const int res=-int(v);c.a=Byte(res);flags(Byte(sz(c.a)|N|((v&15)?H:0)|(v==0x80?PV:0)|(v?C:0)));t+=8;return;}
-            if(z==5){c.pc=pop(t+11);c.wz=c.pc;c.iff1=c.iff2;t+=14;return;}
+            if(z==5){
+                // RETN/RETI sample maskable IRQ eligibility before restoring
+                // IFF1. An IFF mismatch inhibits acceptance at this boundary.
+                // Reuse the existing serialized one-instruction inhibit.
+                if(c.iff1!=c.iff2)c.eiDelay=2;
+                c.pc=pop(t+11);c.wz=c.pc;c.iff1=c.iff2;t+=14;return;
+            }
             if(z==6){c.interruptMode=Byte(y==0||y==1||y==4||y==5?0:y==2||y==6?1:2);t+=8;return;}
             if(z==7){
                 if(y==0){c.i=c.a;t+=9;return;}if(y==1){c.r=c.a;t+=9;return;}
@@ -320,7 +326,9 @@ struct Executor {
         // instruction or interrupt. Only accepted maskable IRQ clears P/V.
         const bool priorPvWindow=c.pvIrqWindow;c.pvIrqWindow=false;
         if(c.nmiPending){
-            c.nmiPending=false;c.halted=false;c.iff2=c.iff1;c.iff1=false;
+            // NMOS Z80 clears IFF1 only on NMI. IFF2 retains the original
+            // interrupt-enable state even across a nested NMI.
+            c.nmiPending=false;c.halted=false;c.iff1=false;
             // Both NMI and maskable interrupt acknowledge perform an M1
             // refresh cycle, incrementing only the low seven bits of R.
             c.r=Byte((c.r&0x80)|((c.r+1)&0x7f));

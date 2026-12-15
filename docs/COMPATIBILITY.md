@@ -1,10 +1,12 @@
-# Compatibility, performance and accuracy — v0.4.2
+# Compatibility, performance and accuracy — v0.4.3
 
-**v0.4.2 storage-only validation:** All 73 local Release CTest suites passed; the core library is byte-identical to v0.4.1 in the same environment. The ROM evidence below is retained, not a new v0.4.2 sweep. See [storage verification](BUILD_AND_VALIDATION.md#v042-user-data-verification).
+**Historical v0.4.2 storage-only validation:** All 73 local Release CTest suites passed; the core library is byte-identical to v0.4.1 in the same environment. The ROM evidence below is retained, not a new v0.4.2 sweep. See [storage verification](BUILD_AND_VALIDATION.md#v042-user-data-verification).
 
 **Fresh v0.4.1 verification (2026-12-12 EST): 262/262 entries passed.** The 225,000-frame replay reproduced every previously reviewed RGB SHA-256 with zero CPU faults, using the same hardware profiles and input scripts. No new screenshots or new manual visual classifications were made. See [v0.4.1 replay CSV](COMPATIBILITY_041_REPLAY.csv) and [build validation](BUILD_AND_VALIDATION.md#v041-desktop-verification). The core binary and public ABI are unchanged.
 
 **Historical v0.4 full ROM verification: 2026-12-02.** Source revision identified by the supplied GitHub ZIP archive: [61d958a](https://github.com/HodgkinsStudios/CipherSMS/commit/61d958a55450f4aebbe25d51ea9ae2ed9e2a8701). The fresh headless Release-core sweep covers every ROM image in the supplied *Cylum's Sega Master System ROM Collection (02-16-2021)*. The independent hardware diagnostics and performance measurements elsewhere on this page are inherited, not new measurements.
+
+**v0.4.3 hardware baseline (CP009, December 14, 2026):** 262/262 startup RGB, initial PCM and measured RGB comparisons passed over 225,000 frames; zero CPU faults. [Replay CSV](COMPATIBILITY_043_REPLAY.csv) · [VDP results](validation/VDP_043.csv) · [Release validation](VALIDATION_043.md). This evidence is retained from the unchanged CP009 hardware implementation. Historical results are identified below.
 
 ## v0.4 full-collection results
 
@@ -42,17 +44,18 @@
 
 ### Historical entry validation
 
-The earlier visual classification used 329 execution trials (555,000 frames), extended captures and generic controller input as necessary; publisher logos and introductions alone did not qualify. Subsequent optimization and release replays preserved the exact reviewed entry pixels. The current sweep uses those recorded reference hashes to verify the same entry points on v0.4. Historical independent validation and hardware limitations follow below.
+The earlier visual classification used 329 execution trials (555,000 frames), extended captures and generic controller input as necessary; publisher logos and introductions alone did not qualify. Subsequent optimization and release replays preserved the exact reviewed entry pixels. The current sweep uses those recorded reference hashes to verify the same entry points on the CP009 hardware baseline for v0.4.3. Historical independent validation and hardware limitations follow below.
 
 ## Regression and accuracy baseline
 
 | Validation | Result and scope |
 | --- | --- |
-| Release CTest | 73/73 suites on X11-enabled v0.4 builds (previous release verification) |
-| Sanitizers | 67/67 full core optimization ASan/UBSan suites; 2 new presentation/pacing suites separately tested, leak detection disabled |
+| Release CTest | 82/82 suites in v0.4.3 candidate and CP009; 73/73 original v0.4.2 |
+| Sanitizers | 82/82 local CP009 ASan/UBSan suites (C++ vptr excluded) |
 | Independent CPU | 2,880 sampled SingleStepTests model-generated cases across 45 opcode forms; not exhaustive hardware traces |
+| Exhaustive ALU / NMI | 2,097,152 mathematical ALU cases and 96 nested NMI/return cases pass |
 | Independent VDP | 54/55 for each SMS1/SMS2 NTSC/PAL profile (216/220), offscreen-Y sprite collision outstanding |
-| C ABI | 62 functions, retaining the original 37 names; public ABI v1 |
+| C ABI | 64 functions, retaining the original 37-symbol baseline; public ABI v1 |
 | Save states | Format v15, reads v1–v14; actual older v14 snapshot restoration tested |
 | FM | 50,000 matching native synthesis samples and 1,500 replay cases; 4 diagnostic configurations; 20 selected games with active FM |
 
@@ -66,7 +69,7 @@ The core's nine-title single-core benchmark on a virtual AMD EPYC host improved 
 - SMS1/SMS2 revisions, PAL/NTSC, Mode 4 and legacy modes are implemented. Exact fetch slots, offscreen-Y sprite collision and bus contention remain unresolved. The experimental VDP bus model is optional; immediate mode is the default.
 - Sega, Codemasters, Korean, MSX, Nemesis, FourPak, Janggun and linear mapper profiles are implemented; some require manual selection. Rare boards and simultaneous media bus driving are not fully hardware verified.
 - Optional banked BIOS, cartridge SRAM, card and expansion ROM routing are implemented. Only selected actual BIOS revisions were exercised; larger layouts also have synthetic tests.
-- PSG and YM2413 FM synthesis are implemented; physical analog mixing, filters and chip timing remain unverified. Mark III FM-unit support is not a complete Mark III system profile.
+- PSG and YM2413 FM synthesis are implemented; physical analog mixing, board-specific filters and chip timing remain unverified; optional AC-coupled desktop playback is experimental. Mark III FM-unit support is not a complete Mark III system profile.
 - Joypads, Light Phaser, paddle, Sports Pad, SegaScope latch and Japanese rapid fire are represented; analog/optical timing and physical stereo presentation remain incomplete.
 - California Games II boots in PAL; NTSC hardware behavior is still under review. DARC and Terminator 2 reach gameplay but VDP arbitration/raster fidelity remains under review. Super Space Invaders runs but revision-to-revision audio differences still need reference validation.
 - The new SDL2 desktop was exercised on virtual X11 with dummy audio. Physical audio, controllers, display and full gameplay are not certified.

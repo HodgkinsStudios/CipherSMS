@@ -1,4 +1,4 @@
-# Build and validation — v0.4.2
+# Build and validation — v0.4.3
 
 ## Ubuntu dependencies
 
@@ -23,7 +23,7 @@ C++17, CMake 3.16 or newer and zlib are required. The source includes the emu241
 | `./build.sh` | Full available targets, diagnostic tools and CTest |
 | `./build.sh --sanitizers` | Debug ASan/UBSan build and CTest; leak detection disabled by default |
 
-Set `CIPHERSMS_BUILD_JOBS` and `CIPHERSMS_TEST_JOBS` to control parallelism. Outputs are placed in ignored build directories. Code::Blocks users can open `CipherSMS.workspace`; `make core` and `make frontend` retain the standalone Makefile workflow. The CMake/CTest build is the authoritative full regression suite (73 tests when X11 is enabled); the legacy Makefile test target covers an older subset.
+Set `CIPHERSMS_BUILD_JOBS` and `CIPHERSMS_TEST_JOBS` to control parallelism. Outputs are placed in ignored build directories. Code::Blocks users can open `CipherSMS.workspace`; `make core` and `make frontend` retain the standalone Makefile workflow. The CMake/CTest build is the authoritative full regression suite (82 tests in v0.4.3 when X11 is enabled; 73 in original v0.4.2); the legacy Makefile test target covers an older subset.
 
 ## Out-of-tree CMake
 
@@ -85,3 +85,27 @@ xvfb-run -a -s '-screen 0 1280x900x24' python3 scripts/desktop_ui_smoke.py build
 The first two scripts use temporary home/launch directories, no commercial media, and SDL dummy drivers for the desktop path test. They verify automatic SRAM, legacy save preservation, explicit overrides, relative XDG handling, default PNG/PPM/WAV output and config storage without writing to the launch directory. The desktop integration test exercises save states, capture, TAS and cheat storage in the default home data root. Use `--no-sram` for portable benchmarks that require stateless runs. See [user guide](USER_GUIDE.md) for the directory layout.
 
 Local v0.4.2 Release: 73/73 CTest passed; shared core SHA-256 matched v0.4.1 exactly in the same environment. The 262-entry replay is inherited from v0.4.1, not repeated in v0.4.2.
+
+## v0.4.3 hardware and release validation
+
+See [v0.4.3 validation](VALIDATION_043.md) for the current evidence, including inherited CP009 results. New tests are part of the regular CTest suite. Synthetic scripts include `sports_absolute_smoke.py`, `nested_nmi_smoke.py`, `retn_irq_smoke.py`, `rgb_ui_smoke.py`, and `ac_audio_ui_smoke.py`. The last two require isolated Xvfb and dummy SDL audio. The broader desktop preferences-click smoke was not certified in CP004; physical gameplay and hardware fidelity remain outstanding.
+
+To replay the external collection (not distributed), run:
+
+```bash
+python3 scripts/checkpoint_replay.py /path/to/baseline/libCipherSMS.so build-tests/libCipherSMS.so /path/to/collection.zip /tmp/replay.csv --check-rgb
+```
+
+The script compares startup hashes against the historical register and initial PCM against the baseline build. It is not a full-game test.
+
+## Linux release packaging
+
+```bash
+cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release -DCIPHERSMS_BUILD_FRONTEND=ON -DCIPHERSMS_BUILD_TESTS=ON -DCIPHERSMS_BUILD_PORTABLE=ON -DCIPHERSMS_PORTABLE_X11=ON
+cmake --build build-release --parallel 2
+ctest --test-dir build-release --output-on-failure --parallel 2
+bash scripts/package_linux_release.sh build-release release
+(cd release && sha256sum -c SHA256SUMS.txt)
+```
+
+The local package contains the two executables, shared library, notices and user-facing documentation, without ROMs or BIOS files. The GitHub workflow builds on Ubuntu 22.04 and publishes v0.4.3 as a pre-release after validation when the release workflow file changes on main. Manual runs on main build artifacts only unless the publish input is selected. An existing release is never overwritten.

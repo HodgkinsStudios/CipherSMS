@@ -1230,6 +1230,9 @@ void OPLL_writeReg(OPLL *opll, uint32_t reg, uint8_t data) {
     reg -= 9;
   }
 
+  /* Guard the canonical address as well as the original bus address. */
+  if (reg >= sizeof(opll->reg))
+    return;
   opll->reg[reg] = (uint8_t)data;
 
   switch (reg) {

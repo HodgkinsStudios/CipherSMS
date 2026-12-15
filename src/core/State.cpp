@@ -295,7 +295,8 @@ bool Machine::loadState(const Byte* data,std::size_t size,std::string& error){
            p.divider<0 || p.divider>=16 || pending.audioPhase_>=freq ||
            (version>=8 && pending.audioIntegral_>pending.audioPhase_*65535u) ||
            c.interruptMode>2 || c.eiDelay>2 || v.code>3 || v.address>=0x4000 ||
-           p.latchedChannel>3 || p.noiseLfsr>0xffffu || p.tonePeriods[3]>7 ||
+           p.latchedChannel>3 || !p.noiseLfsr || p.noiseLfsr>0xffffu || p.tonePeriods[3]>7 ||
+           std::any_of(p.volume.begin(),p.volume.end(),[](Byte volume){return volume>15;}) ||
            std::any_of(p.tonePeriods.begin(),p.tonePeriods.end(),[](Word tone){return tone>1023;}) ||
            std::any_of(p.counters.begin(),p.counters.end(),[](int counter){return counter<0 || counter>1024;}))
             throw std::runtime_error("Invalid machine state registers");

@@ -6,7 +6,13 @@
 #include <new>
 #include <string>
 #include <filesystem>
-struct ciphersms_handle { ciphersms::Machine machine; };
+struct ciphersms_handle {
+    ciphersms::Machine machine;
+    int rgbOutput=CIPHERSMS_RGB_LINEAR;
+    // Presentation-only buffer: raw VDP pixels, Light Phaser and saved state
+    // are unaffected. No allocation or exception on the framebuffer path.
+    mutable std::array<uint32_t,CIPHERSMS_WIDTH*CIPHERSMS_MAX_HEIGHT> presented{};
+};
 namespace {
 void copyError(char* output,size_t n,const std::string& err){if(output&&n)std::snprintf(output,n,"%s",err.c_str());}
 }
@@ -162,9 +168,28 @@ void ciphersms_get_cpu_state(const ciphersms_handle* h,ciphersms_cpu_state* o){
     o->iff1=c.iff1;o->iff2=c.iff2;o->halted=c.halted;o->interrupt_mode=c.interruptMode;
     o->faulted=c.faulted;o->tstates=c.tstates;
 }
+int ciphersms_set_rgb_output(ciphersms_handle* h,int mode){
+    if(!h || (mode!=CIPHERSMS_RGB_LINEAR && mode!=CIPHERSMS_RGB_MEASURED))return 0;
+    h->rgbOutput=mode;return 1;
+}
+int ciphersms_get_rgb_output(const ciphersms_handle* h){return h?h->rgbOutput:-1;}
 const uint32_t* ciphersms_framebuffer(const ciphersms_handle* h,uint32_t* w,uint32_t* hgt){
     if(w)*w=CIPHERSMS_WIDTH;
     if(hgt)*hgt=h?static_cast<uint32_t>(h->machine.vdp().activeHeight()):CIPHERSMS_HEIGHT;
-    return h?h->machine.vdp().framebuffer.data():nullptr;
+    if(!h)return nullptr;
+    const auto& v=h->machine.vdp();
+    if(h->rgbOutput==CIPHERSMS_RGB_LINEAR)return v.framebuffer.data();
+    // Nominal RGB output levels, based on measurements and 315-5124 die analysis.
+    // Reference: https://www.smspower.org/forums/18235-NotesMeasuresNonlinearBlueOnSegaMasterSystem1OtherFindingsByBfbiii
+    // Common 8-bit scaling of measured levels follows MAME 315-5124/315-5246.
+    constexpr std::array<unsigned,4> sms1RG{{0,78,160,238}},sms1B{{0,98,160,238}},sms2{{0,89,174,255}};
+    const bool early=h->machine.vdpModel()==ciphersms::VdpModel::SMS1;
+    const auto& rg=early?sms1RG:sms2;const auto& b=early?sms1B:sms2;
+    const size_t count=size_t(v.activeHeight())*CIPHERSMS_WIDTH;
+    for(size_t i=0;i<count;++i){const uint32_t p=v.framebuffer[i];
+        // The raw framebuffer is RGB222 expanded by 85: top two bits recover the code exactly.
+        h->presented[i]=(p&0xff000000u)|(rg[(p>>22)&3u]<<16)|(rg[(p>>14)&3u]<<8)|b[(p>>6)&3u];
+    }
+    return h->presented.data();
 }
 }
