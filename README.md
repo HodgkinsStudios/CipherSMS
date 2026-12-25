@@ -2,7 +2,7 @@
   <img src="assets/ciphersms-logo.png" width="144" alt="CipherSMS logo" />
 </p>
 <h1 align="center">CipherSMS</h1>
-<p align="center"><strong>Sega Master System emulation for Linux</strong><br />Independent C++17 core · SDL2 desktop frontend · Reproducible hardware testing</p>
+<p align="center"><strong>Sega Master System emulation for Linux</strong><br />C++17 / SDL2</p>
 <p align="center">
   <a href="https://github.com/HodgkinsStudios/CipherSMS/releases"><img alt="Source version v0.4.3" src="https://img.shields.io/badge/version-v0.4.3-2563eb?style=flat-square" /></a>
   <img alt="Linux x86-64" src="https://img.shields.io/badge/platform-Linux%20x86--64-475569?style=flat-square" />
@@ -15,44 +15,39 @@
   <a href="https://github.com/HodgkinsStudios/CipherSMS/releases"><strong>Download</strong></a> ·
   <a href="docs/USER_GUIDE.md">User guide</a> ·
   <a href="docs/BUILD_AND_VALIDATION.md">Build from source</a> ·
-  <a href="#documentation">Documentation</a> ·
+  <a href="docs/README.md">Documentation</a> ·
   <a href="docs/RELEASE_043.md">Release notes</a> ·
   <a href="#compatibility">Compatibility</a>
 </p>
 
 ## Overview
 
-CipherSMS is an independent Sega Master System emulator for Linux, developed by HodgkinsStudios. It features a C++17 hardware core, a modern SDL2 desktop interface and a lightweight X11/headless frontend. It emphasizes reproducible hardware testing, accurate timing and compatibility across cartridge boards and regional hardware profiles.
-
-The standalone shared core (`libCipherSMS.so`) also provides a C-compatible API for embedding and automated testing.
+CipherSMS is a Sega Master System emulator for Linux written in C++17 with an SDL2 desktop frontend and lightweight X11 and headless alternatives. Its standalone shared core exposes a C-compatible API for integration and automated testing.
 
 | Startup compatibility | Release regression suites | Independent VDP diagnostics |
 | :---: | :---: | :---: |
-| **100%** (262 / 262) | **82 / 82** | **54 / 55** per profile |
+| **262 / 262 (100%)** | **82 / 82** | **216 / 220** |
 
-The v0.4.3 release candidate incorporates the hardware accuracy work through CP009. See [release validation](docs/VALIDATION_043.md) for the distinction between fresh candidate tests and inherited hardware/ROM evidence. These metrics do not constitute a universal hardware-accuracy percentage.
+**Source version:** v0.4.3 (prerelease candidate).
 
 **Platform support:** Linux (available), Windows and macOS (coming soon).
 
-## What's new in 0.4.3
+See [release validation](docs/VALIDATION_043.md) for the scope of recorded results and candidate verification.
 
-- **Graphics:** SMS1 legacy Graphics II address masking, corrected sprite Y wrapping and legacy sprite evaluation during display blanking.
-- **Display:** optional revision-specific measured VDP RGB output (off by default).
-- **Audio:** corrected PSG power-on latch, raw DAC groundwork, stronger audio-state validation and optional experimental AC-coupled desktop playback (off by default).
-- **CPU:** corrected nested NMI interrupt state and RETN/RETI interrupt acceptance timing.
-- **Peripherals:** improved absolute Sports Pad timing and coherent coordinate snapshots.
-- **Verification:** nine additional regression suites; 262/262 previously reviewed entry images retained, plus PCM and measured RGB comparisons.
-- Retains the v0.4.2 storage layout, public C ABI v1 and save-state format v15.
+## Release highlights — v0.4.3
 
-[Release notes](docs/RELEASE_043.md) · [Validation evidence](docs/VALIDATION_043.md) · [Changelog](CHANGELOG.md)
+- Corrected SMS1 Graphics II addressing, sprite wrapping and legacy sprite evaluation.
+- Added optional revision-specific measured VDP RGB output.
+- Improved PSG initialization and audio-state validation, with optional experimental AC-coupled playback.
+- Corrected nested NMI and RETN/RETI interrupt timing.
+- Improved Sports Pad timing and coordinate snapshots.
+- Added nine regression suites while retaining the public C ABI v1 and save-state format v15.
+
+[Release notes](docs/RELEASE_043.md) · [Release validation](docs/VALIDATION_043.md) · [Changelog](CHANGELOG.md)
 
 ## Desktop experience
 
-Six compact menus (File, Emulation, View, Settings, Tools and Help), Light/Dark/System appearance, unified seven-category preferences, controller configuration, native file and folder selection, save states, rewind, screenshots, AVI capture and TAS recording.
-
-The desktop supports drag-and-drop ROM loading, keyboard menu navigation, optional Cairo typography with a bitmap fallback, configurable audio channels and direct SMS peripheral selection. Menus and configuration panels suspend emulation without changing the user's pause setting.
-
-[Desktop user guide](docs/USER_GUIDE.md) · [Frontend verification](docs/BUILD_AND_VALIDATION.md#v041-desktop-verification)
+The SDL2 frontend supports configurable controllers, fullscreen modes, Light, Dark and System themes, unified preferences, save states, rewind, screenshots, AVI recording, TAS movies and cheat tools. See the [user guide](docs/USER_GUIDE.md) for configuration and controls.
 
 ## Compatibility
 
@@ -63,7 +58,7 @@ The desktop supports drag-and-drop ROM loading, keyboard menu navigation, option
 | Inconclusive / review | 0 | 0.00% |
 | **Total** | **262** | **100.00%** |
 
-The tested collection comprises 261 cartridge ROMs and one Hang-On built-in-game BIOS from Cylum's Sega Master System ROM Collection (02-16-2021). All 262 extracted ROM images have unique SHA-256 hashes. Two non-ROM text documents are excluded.
+The tested collection comprises 261 cartridge ROMs and one Hang-On built-in-game BIOS from Cylum's Sega Master System ROM Collection (02-16-2021). All 262 extracted ROM images have unique SHA-256 hashes. Two non-ROM text documents are excluded. The collection is not exhaustive; additional releases, revisions, translations and homebrew may remain untested. All compatibility percentages refer to this collection only.
 
 ### Verified entry breakdown
 
@@ -77,7 +72,7 @@ The tested collection comprises 261 cartridge ROMs and one Hang-On built-in-game
 
 The December 12, 2026 v0.4.1 replay executed 225,000 frames, reproduced all 262 previously visually reviewed entry captures pixel-identically and reported zero CPU faults at entry. The replay used recorded hardware profiles and input scripts; no new manual visual classifications were made.
 
-A PASS indicates a recognizable title screen, menu or gameplay entry, not complete gameplay or exhaustive worldwide ROM coverage. The original v0.4.2 storage update retained the same core. The v0.4.3 hardware baseline was replayed at CP009; see [262-row replay evidence](docs/COMPATIBILITY_043_REPLAY.csv). The release packaging pass does not change the core.
+A PASS indicates a recognizable title screen, menu or gameplay entry, not complete gameplay or exhaustive worldwide ROM coverage. The v0.4.3 hardware baseline reproduced all 262 reviewed entry hashes, initial PCM and measured RGB comparisons. See the [verification evidence](docs/COMPATIBILITY_043_REPLAY.csv). The candidate packaging retained that core.
 
 [Complete compatibility register](docs/COMPATIBILITY.md#complete-rom-compatibility-table) · [ROM SHA-256 inventory and historical evidence (CSV)](docs/COMPATIBILITY.csv) · [v0.4.1 replay results (CSV)](docs/COMPATIBILITY_041_REPLAY.csv)
 
@@ -104,7 +99,9 @@ Optional measured VDP RGB output (View menu or portable `--rgb-output measured`)
 
 The core also has FM synthesis and state-replay reference coverage, a versioned C ABI with 64 exported functions and save-state format v15. The v0.4.2 storage verification passed, and the earlier desktop rewind migration verified backward progression and forward resumption.
 
-[Accuracy, compatibility and validation](docs/COMPATIBILITY.md#regression-and-accuracy-baseline) · [Build and test reproduction](docs/BUILD_AND_VALIDATION.md)
+The [accuracy documentation](docs/ACCURACY.md) identifies the diagnostic collections, reference sources, individual VDP results and reproduction guidance. The counts represent different test types and do not establish a universal hardware accuracy percentage.
+
+[VDP diagnostic results](docs/validation/VDP_043.csv) · [Release validation](docs/VALIDATION_043.md) · [Build and test reproduction](docs/BUILD_AND_VALIDATION.md)
 
 ### Performance
 
@@ -157,7 +154,7 @@ Use `--pal` when PAL timing is required. For headless use, run `./build_portable
 | Optional banked BIOS, cartridge SRAM, card and expansion ROM routing | Battery saves, five state slots, automatic rewind, TAS record/replay |
 | SN76489 PSG and optional YM2413 FM; 44.1 kHz mono PCM | Audio channel controls, PNG screenshots, AVI recording and portable WAV capture |
 | Export/Japan I/O profiles and selectable FM hardware | Joypads, Light Phaser, paddle, Sports Pad, SegaScope latch and Japanese rapid fire |
-| Shared C++17 core; C ABI v1 with 62 functions | Game Genie and Pro Action Replay cheats, including Game Genie encoder/decoder |
+| Shared C++17 core; C ABI v1 with 64 exported functions | Game Genie and Pro Action Replay cheats, including Game Genie encoder/decoder |
 | Lightweight X11/headless frontend and exact-average frame pacing | Light/Dark/System appearance, native GTK3 dialogs and unified preferences |
 
 Supported cartridge extensions: `.sms`, `.bin`, `.rom` and compatible single-ROM `.zip` archives.
@@ -178,9 +175,7 @@ Supported cartridge extensions: `.sms`, `.bin`, `.rom` and compatible single-ROM
 | Rewind / fast-forward | Hold R / T |
 | Configure keyboard or controller | Settings → Controller configuration |
 
-Default generated runtime data is stored under `~/.local/share/HodgkinsStudios/CipherSMS/`, with separate `config/`, `BIOS/`, `Saves/`, `SaveState/`, `Screenshots/`, `Videos/`, `TAS/`, `Cheats/` and `Audio/` directories. Absolute XDG overrides and explicit recording/output paths remain supported.
-
-Rewind is always enabled during supported desktop gameplay; it is unavailable during video recording or with analog/optical peripherals. See the [user guide](docs/USER_GUIDE.md) for controls, media, migration and capture details.
+Rewind is always enabled during supported desktop gameplay; it is unavailable during video recording or with analog/optical peripherals. See the [user guide](docs/USER_GUIDE.md) for configuration, save file locations, migration and capture details.
 
 ## Known limitations
 
@@ -197,11 +192,13 @@ Rewind is always enabled during supported desktop gameplay; it is unavailable du
 | Getting started | Technical reference |
 |---|---|
 | [User guide](docs/USER_GUIDE.md) | [Portable core API](docs/PORTABLE_CORE_API.md) |
-| [Build and installation](docs/BUILD_AND_VALIDATION.md) | [Accuracy and diagnostics](docs/COMPATIBILITY.md#regression-and-accuracy-baseline) |
+| [Build and installation](docs/BUILD_AND_VALIDATION.md) | [Accuracy and diagnostics](docs/ACCURACY.md) |
 | [v0.4.3 release notes](docs/RELEASE_043.md) | [Complete compatibility register](docs/COMPATIBILITY.md) |
 | [v0.4.2 storage notes](docs/PRERELEASE_042.md) · [v0.4.1 frontend notes](docs/PRERELEASE_041.md) | [ROM hash inventory (CSV)](docs/COMPATIBILITY.csv) |
 | [Changelog](CHANGELOG.md) · [Release validation](docs/VALIDATION_043.md) | [v0.4.3 replay evidence (CSV)](docs/COMPATIBILITY_043_REPLAY.csv) |
-| [Contributing](CONTRIBUTING.md) | [Public ABI symbols](docs/ABI_SYMBOLS_v1.txt) |
+| [Contributing](CONTRIBUTING.md) | [Public ABI symbols](docs/ABI_SYMBOLS_043.txt) |
+
+See the [documentation index](docs/README.md) for additional technical references.
 
 ## Reporting issues
 
