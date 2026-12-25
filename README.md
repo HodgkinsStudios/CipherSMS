@@ -32,6 +32,8 @@ The standalone shared core (`libCipherSMS.so`) also provides a C-compatible API 
 
 The v0.4.3 release candidate incorporates the hardware accuracy work through CP009. See [release validation](docs/VALIDATION_043.md) for the distinction between fresh candidate tests and inherited hardware/ROM evidence. These metrics do not constitute a universal hardware-accuracy percentage.
 
+**Platform support:** Linux (available), Windows and macOS (coming soon).
+
 ## What's new in 0.4.3
 
 - **Graphics:** SMS1 legacy Graphics II address masking, corrected sprite Y wrapping and legacy sprite evaluation during display blanking.
