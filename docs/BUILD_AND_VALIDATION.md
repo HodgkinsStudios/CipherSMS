@@ -1,4 +1,6 @@
-# Build and validation — v0.4.3
+# CipherSMS — Build and validation
+
+[Documentation index](README.md) · [Project README](../README.md)
 
 ## Ubuntu dependencies
 
@@ -6,12 +8,12 @@
 sudo apt update
 sudo apt install build-essential cmake pkg-config zlib1g-dev
 # Desktop frontend:
-sudo apt install libsdl2-2.0-0 libgtk-3-0
+sudo apt install libsdl2-2.0-0 libgtk-3-0t64
 # Portable X11 frontend, optional runtime audio:
 sudo apt install libx11-dev libsdl2-2.0-0
 ```
 
-The native chooser runs in a short-lived helper process and loads GTK3 dynamically (on newer Ubuntu, install `libgtk-3-0t64` if needed). Command-line ROM loading remains available without GTK3. Optional Cairo (`libcairo2`) provides proportional typography; set `CIPHERSMS_BITMAP_FONT=1` to exercise the bitmap fallback. Optional GIO detects the system color scheme at startup. No new link-time GUI dependencies.
+The native chooser runs in a short-lived helper process and loads GTK3 dynamically (on older Ubuntu, use `libgtk-3-0` instead of `libgtk-3-0t64`). Command-line ROM loading remains available without GTK3. Optional Cairo (`libcairo2`) provides proportional typography; set `CIPHERSMS_BITMAP_FONT=1` to exercise the bitmap fallback. Optional GIO detects the system color scheme at startup. No new link-time GUI dependencies.
 
 C++17, CMake 3.16 or newer and zlib are required. The source includes the emu2413 implementation; no ROMs or BIOS files are supplied.
 
