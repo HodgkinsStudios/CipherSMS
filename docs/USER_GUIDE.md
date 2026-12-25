@@ -1,6 +1,8 @@
-# CipherSMS desktop — v0.4.3
+# CipherSMS — User guide
 
-Launch `./build_emulator.sh` then `./build-emulator/CipherSMS`, or pass a ROM path on the command line. The custom SDL2 desktop is adapted from CipherNES: modern system/light/dark themes, optional Cairo typography, panels, fullscreen switching and input capture. The native file/folder chooser uses the GTK3 runtime; no GTK3 headers are needed.
+[Documentation index](README.md) · [Project README](../README.md)
+
+Launch `./build_emulator.sh` then `./build-emulator/CipherSMS`, or pass a ROM path on the command line. The SDL2 desktop supports System, Light and Dark themes, optional Cairo typography, configuration panels, fullscreen switching and input capture. The native file/folder chooser uses the GTK3 runtime; no GTK3 headers are needed.
 
 ## Menus
 
