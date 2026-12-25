@@ -1,4 +1,6 @@
-# Compatibility, performance and accuracy — v0.4.3
+# CipherSMS — Game compatibility and historical evidence
+
+[Documentation index](README.md) · [Project README](../README.md)
 
 **Historical v0.4.2 storage-only validation:** All 73 local Release CTest suites passed; the core library is byte-identical to v0.4.1 in the same environment. The ROM evidence below is retained, not a new v0.4.2 sweep. See [storage verification](BUILD_AND_VALIDATION.md#v042-user-data-verification).
 
@@ -7,6 +9,10 @@
 **Historical v0.4 full ROM verification: 2026-12-02.** Source revision identified by the supplied GitHub ZIP archive: [61d958a](https://github.com/HodgkinsStudios/CipherSMS/commit/61d958a55450f4aebbe25d51ea9ae2ed9e2a8701). The fresh headless Release-core sweep covers every ROM image in the supplied *Cylum's Sega Master System ROM Collection (02-16-2021)*. The independent hardware diagnostics and performance measurements elsewhere on this page are inherited, not new measurements.
 
 **v0.4.3 hardware baseline (CP009, December 14, 2026):** 262/262 startup RGB, initial PCM and measured RGB comparisons passed over 225,000 frames; zero CPU faults. [Replay CSV](COMPATIBILITY_043_REPLAY.csv) · [VDP results](validation/VDP_043.csv) · [Release validation](VALIDATION_043.md). This evidence is retained from the unchanged CP009 hardware implementation. Historical results are identified below.
+
+## Scope
+
+The documented collection contains 262 unique ROM images: 261 cartridges and one built-in-game BIOS. It is not exhaustive. Startup milestones do not establish full-game playability. See [hardware accuracy](ACCURACY.md) for diagnostic scope and references.
 
 ## v0.4 full-collection results
 
