@@ -1,4 +1,6 @@
-# CipherSMS v0.4.3 Pre-release — Hardware accuracy update
+# CipherSMS — v0.4.3 release notes
+
+[Documentation index](README.md) · [Project README](../README.md)
 
 This pre-release improves the existing Master System core without changing its public C ABI (v1) or save-state format (v15).
 
@@ -14,4 +16,4 @@ This pre-release improves the existing Master System core without changing its p
 
 Four VDP checks (the same offscreen-Y sprite collision test in four profiles) remain unresolved. Exact memory-fetch scheduling, pin-level bus contention, physical PSG/FM filtering and mixing, and physical peripherals still need work. The measured RGB and AC-coupling options are approximations rather than calibrated console output.
 
-Linux x86-64: extract the binary archive and run `./CipherSMS` or `./CipherSMS_Portable --help`. See the user guide for dependencies, storage and controls. No ROMs or BIOS files are included. Back up user data before upgrading.
+Linux x86-64: extract the binary archive and run `./CipherSMS` or `./CipherSMS_Portable --help`. See the [build guide](BUILD_AND_VALIDATION.md) for dependencies and the [user guide](USER_GUIDE.md) for storage and controls. No ROMs or BIOS files are included. Back up user data before upgrading.
