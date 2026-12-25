@@ -1,4 +1,6 @@
-# CipherSMS core API — v0.4.3
+# CipherSMS — Core API
+
+[Documentation index](README.md) · [Project README](../README.md)
 
 The shared `libCipherSMS.so` exposes C ABI version **1**, with 64 exported functions. Include `ciphersms/ciphersms.h`; `Core.hpp` and `Fm.hpp` are internal C++ interfaces. [ABI_SYMBOLS_v1.txt](ABI_SYMBOLS_v1.txt) records the original 37-symbol baseline; all remain supported. [ABI_SYMBOLS_043.txt](ABI_SYMBOLS_043.txt) lists all 64 exports in this release candidate. Exported names alone do not certify cross-platform ABI compatibility.
 
