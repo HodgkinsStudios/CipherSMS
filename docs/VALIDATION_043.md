@@ -1,8 +1,12 @@
-# v0.4.3 validation and evidence
+# CipherSMS — v0.4.3 release validation
+
+[Documentation index](README.md) · [Project README](../README.md)
 
 The v0.4.3 candidate is a packaging and version update to the CP009 hardware implementation, not a new hardware accuracy pass. CP009 was verified December 14, 2026. Historical v0.4.1/v0.4.2 evidence is retained separately in the compatibility register and historical release notes.
 
-## CP009 hardware baseline (inherited)
+See [hardware accuracy](ACCURACY.md) for the diagnostic summary and individual VDP results.
+
+## Hardware baseline (CP009, inherited)
 
 | Check | Result |
 |---|---|
